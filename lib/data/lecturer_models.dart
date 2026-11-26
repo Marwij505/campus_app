@@ -130,6 +130,61 @@ class AdvisedStudent {
   double get creditProgress => (passedCredits / targetCredits).clamp(0.0, 1.0);
 }
 
+/// Data komparasi Before dan After revisi naskah skripsi mahasiswa.
+class ThesisRevisionDiff {
+  const ThesisRevisionDiff({
+    required this.id,
+    required this.chapter,
+    required this.submissionDate,
+    required this.revisionRound,
+    required this.studentSummary,
+    required this.lecturerFeedbackBefore,
+    required this.beforeContent,
+    required this.afterContent,
+    this.highlightedChanges = const [],
+    this.status = 'Menunggu Review', // 'Menunggu Review', 'Disetujui (ACC)', 'Perlu Revisi Ulang'
+    this.lecturerDecisionNotes,
+  });
+
+  final String id;
+  final String chapter;
+  final String submissionDate;
+  final int revisionRound;
+  final String studentSummary;
+  final String lecturerFeedbackBefore;
+  final String beforeContent;
+  final String afterContent;
+  final List<String> highlightedChanges;
+  final String status;
+  final String? lecturerDecisionNotes;
+
+  ThesisRevisionDiff copyWith({
+    String? id,
+    String? chapter,
+    String? submissionDate,
+    int? revisionRound,
+    String? studentSummary,
+    String? lecturerFeedbackBefore,
+    String? beforeContent,
+    String? afterContent,
+    List<String>? highlightedChanges,
+    String? status,
+    String? lecturerDecisionNotes,
+  }) => ThesisRevisionDiff(
+    id: id ?? this.id,
+    chapter: chapter ?? this.chapter,
+    submissionDate: submissionDate ?? this.submissionDate,
+    revisionRound: revisionRound ?? this.revisionRound,
+    studentSummary: studentSummary ?? this.studentSummary,
+    lecturerFeedbackBefore: lecturerFeedbackBefore ?? this.lecturerFeedbackBefore,
+    beforeContent: beforeContent ?? this.beforeContent,
+    afterContent: afterContent ?? this.afterContent,
+    highlightedChanges: highlightedChanges ?? this.highlightedChanges,
+    status: status ?? this.status,
+    lecturerDecisionNotes: lecturerDecisionNotes ?? this.lecturerDecisionNotes,
+  );
+}
+
 /// Data mahasiswa yang sedang dibimbing untuk Tugas Akhir / Skripsi.
 class ThesisAdvisee {
   const ThesisAdvisee({
@@ -143,6 +198,7 @@ class ThesisAdvisee {
     required this.totalConsultations,
     required this.status,
     required this.nextTarget,
+    this.revisions = const [],
   });
 
   final String id;
@@ -155,6 +211,38 @@ class ThesisAdvisee {
   final int totalConsultations;
   final String status;
   final String nextTarget;
+  final List<ThesisRevisionDiff> revisions;
+
+  int get pendingRevisionsCount =>
+      revisions.where((r) => r.status == 'Menunggu Review').length;
+
+  bool get hasRevisions => revisions.isNotEmpty;
+
+  ThesisAdvisee copyWith({
+    String? id,
+    String? studentNim,
+    String? studentName,
+    String? title,
+    String? stage,
+    double? progress,
+    String? lastLogbookDate,
+    int? totalConsultations,
+    String? status,
+    String? nextTarget,
+    List<ThesisRevisionDiff>? revisions,
+  }) => ThesisAdvisee(
+    id: id ?? this.id,
+    studentNim: studentNim ?? this.studentNim,
+    studentName: studentName ?? this.studentName,
+    title: title ?? this.title,
+    stage: stage ?? this.stage,
+    progress: progress ?? this.progress,
+    lastLogbookDate: lastLogbookDate ?? this.lastLogbookDate,
+    totalConsultations: totalConsultations ?? this.totalConsultations,
+    status: status ?? this.status,
+    nextTarget: nextTarget ?? this.nextTarget,
+    revisions: revisions ?? this.revisions,
+  );
 }
 
 /// Jadwal mengajar dosen pada semester aktif.

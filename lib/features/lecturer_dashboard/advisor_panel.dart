@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_theme.dart';
 import '../../data/lecturer_models.dart';
 import 'lecturer_widgets.dart';
+import 'thesis_revision_viewer_dialog.dart';
 
 class AdvisorPanel extends StatefulWidget {
   const AdvisorPanel({
@@ -338,6 +339,19 @@ class _AdvisorPanelState extends State<AdvisorPanel> {
     );
   }
 
+  void _openThesisRevisionViewer(ThesisAdvisee advisee) {
+    ThesisRevisionViewerDialog.show(
+      context,
+      advisee: advisee,
+      onAdviseeUpdated: (updatedAdvisee) {
+        final updated = widget.thesisAdvisees.map((t) {
+          return t.id == updatedAdvisee.id ? updatedAdvisee : t;
+        }).toList();
+        widget.onThesisUpdated(updated);
+      },
+    );
+  }
+
   void _openThesisConsultationDialog(ThesisAdvisee advisee) {
     final noteController = TextEditingController();
     showDialog<void>(
@@ -346,7 +360,7 @@ class _AdvisorPanelState extends State<AdvisorPanel> {
         backgroundColor: Colors.transparent,
         insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520, maxHeight: 600),
+          constraints: const BoxConstraints(maxWidth: 540, maxHeight: 640),
           child: Container(
             decoration: BoxDecoration(
               color: AppTheme.paper,
@@ -453,6 +467,85 @@ class _AdvisorPanelState extends State<AdvisorPanel> {
                           ),
                           minHeight: 6,
                         ),
+                        if (advisee.hasRevisions) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEFF6FF),
+                              border: Border.all(
+                                color: const Color(0xFF3B82F6),
+                                width: 1.5,
+                              ),
+                            ),
+                            child: Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.compare_arrows_rounded,
+                                      color: Color(0xFF1D4ED8),
+                                      size: 20,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Flexible(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'DRAF BEFORE & AFTER TERSEDIA',
+                                            style: AppTheme.pixel(
+                                              7,
+                                              color: const Color(0xFF1D4ED8),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 2),
+                                          Text(
+                                            '${advisee.revisions.first.chapter} (${advisee.revisions.first.status})',
+                                            style: const TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFF1E3A8A),
+                                            ),
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                FilledButton(
+                                  onPressed: () {
+                                    Navigator.of(ctx).pop();
+                                    _openThesisRevisionViewer(advisee);
+                                  },
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: const Color(0xFF1D4ED8),
+                                    shape: const RoundedRectangleBorder(),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                  ),
+                                  child: const Text(
+                                    'Cek Before-After',
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 14),
                         Text(
                           'CATATAN / ARAHAN REVISI:',
@@ -491,19 +584,13 @@ class _AdvisorPanelState extends State<AdvisorPanel> {
                           Navigator.of(ctx).pop();
                           final updated = widget.thesisAdvisees.map((t) {
                             if (t.id == advisee.id) {
-                              return ThesisAdvisee(
-                                id: t.id,
-                                studentNim: t.studentNim,
-                                studentName: t.studentName,
-                                title: t.title,
-                                stage: t.stage,
+                              return t.copyWith(
                                 progress: (t.progress + 0.05).clamp(0.0, 1.0),
                                 lastLogbookDate: 'Hari Ini',
                                 totalConsultations: t.totalConsultations + 1,
                                 status: t.progress >= 0.9
                                     ? 'Siap Daftar Sidang'
                                     : 'Aktif Bimbingan',
-                                nextTarget: t.nextTarget,
                               );
                             }
                             return t;
@@ -547,55 +634,60 @@ class _AdvisorPanelState extends State<AdvisorPanel> {
         // Ringkasan Statistik Perwalian & Skripsi (Skripsi HANYA jika dosen pembimbing)
         LayoutBuilder(
           builder: (context, constraints) {
-            final isNarrow = constraints.maxWidth < 620;
-            final columnCount = hasThesis
-                ? (isNarrow ? 2 : 4)
-                : (isNarrow ? 2 : 3);
+            final maxW = constraints.maxWidth;
+            final columnCount = maxW < 340
+                ? 1
+                : (maxW < 740 ? 2 : (hasThesis ? 4 : 3));
 
-            return GridView.count(
-              crossAxisCount: columnCount,
+            final statPills = <Widget>[
+              ModernStatPill(
+                label: 'MAHASISWA WALI',
+                value: '${widget.stats.totalAdvisees}',
+                suffix: 'Mhs',
+                color: AppTheme.blue,
+                icon: Icons.school_outlined,
+                progress: 1.0,
+              ),
+              ModernStatPill(
+                label: 'MENUNGGU ACC KRS',
+                value: '$pendingKrs',
+                suffix: 'Mhs',
+                color: pendingKrs > 0
+                    ? const Color(0xFFDC2626)
+                    : const Color(0xFF16A34A),
+                icon: Icons.pending_actions_outlined,
+                progress: pendingKrs > 0 ? 0.3 : 1.0,
+              ),
+              if (hasThesis)
+                ModernStatPill(
+                  label: 'BIMBINGAN SKRIPSI',
+                  value: '${widget.thesisAdvisees.length}',
+                  suffix: 'Mhs',
+                  color: const Color(0xFF4338CA),
+                  icon: Icons.auto_stories_outlined,
+                  progress: 0.7,
+                ),
+              ModernStatPill(
+                label: 'PERLU EVALUASI',
+                value: '${widget.stats.studentsWarningCount}',
+                suffix: 'Mhs',
+                color: const Color(0xFFD97706),
+                icon: Icons.warning_amber_outlined,
+                progress: 0.2,
+              ),
+            ];
+
+            return GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
-              crossAxisSpacing: 8,
-              mainAxisSpacing: 8,
-              childAspectRatio: isNarrow ? 1.45 : 1.7,
-              children: [
-                ModernStatPill(
-                  label: 'MAHASISWA WALI',
-                  value: '${widget.stats.totalAdvisees}',
-                  suffix: 'Mhs',
-                  color: AppTheme.blue,
-                  icon: Icons.school_outlined,
-                  progress: 1.0,
-                ),
-                ModernStatPill(
-                  label: 'MENUNGGU ACC KRS',
-                  value: '$pendingKrs',
-                  suffix: 'Mhs',
-                  color: pendingKrs > 0
-                      ? const Color(0xFFDC2626)
-                      : const Color(0xFF16A34A),
-                  icon: Icons.pending_actions_outlined,
-                  progress: pendingKrs > 0 ? 0.3 : 1.0,
-                ),
-                if (hasThesis)
-                  ModernStatPill(
-                    label: 'BIMBINGAN SKRIPSI',
-                    value: '${widget.thesisAdvisees.length}',
-                    suffix: 'Mhs',
-                    color: const Color(0xFF4338CA),
-                    icon: Icons.auto_stories_outlined,
-                    progress: 0.7,
-                  ),
-                ModernStatPill(
-                  label: 'PERLU EVALUASI',
-                  value: '${widget.stats.studentsWarningCount}',
-                  suffix: 'Mhs',
-                  color: const Color(0xFFD97706),
-                  icon: Icons.warning_amber_outlined,
-                  progress: 0.2,
-                ),
-              ],
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columnCount,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+                mainAxisExtent: 106,
+              ),
+              itemCount: statPills.length,
+              itemBuilder: (context, index) => statPills[index],
             );
           },
         ),
@@ -1098,49 +1190,225 @@ class _AdvisorPanelState extends State<AdvisorPanel> {
   }
 
   Widget _buildThesisList() {
+    final pendingCount = widget.thesisAdvisees.fold<int>(
+      0,
+      (sum, t) => sum + t.pendingRevisionsCount,
+    );
+    final firstPendingAdvisee = widget.thesisAdvisees
+        .cast<ThesisAdvisee?>()
+        .firstWhere(
+          (t) => t != null && t.pendingRevisionsCount > 0,
+          orElse: () => null,
+        );
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // Highlight Banner: Pusat Verifikasi Before & After Revisi Skripsi
+        Container(
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: const Color(0xFF0F172A),
+            border: Border.all(color: const Color(0xFF38BDF8), width: 2),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x25000000),
+                offset: Offset(3, 4),
+                blurRadius: 0,
+              ),
+            ],
+          ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final isNarrow = constraints.maxWidth < 560;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(7),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF0284C7),
+                          border: Border.all(color: Colors.white30, width: 1),
+                        ),
+                        child: const Icon(
+                          Icons.compare_arrows_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 4,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  'PUSAT VERIFIKASI BEFORE & AFTER REVISI SKRIPSI',
+                                  style: AppTheme.pixel(8, color: Colors.white),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  color: pendingCount > 0
+                                      ? const Color(0xFFF59E0B)
+                                      : const Color(0xFF10B981),
+                                  child: Text(
+                                    pendingCount > 0
+                                        ? '$pendingCount REVISI MASUK'
+                                        : 'SEMUA TERVERIFIKASI',
+                                    style: const TextStyle(
+                                      fontSize: 9,
+                                      fontWeight: FontWeight.bold,
+                                      color: Colors.black,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Fitur komparasi dua tampilan (Split View): Memeriksa draf sebelum revisi vs draf setelah perbaikan mahasiswa secara langsung berdampingan.',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Color(0xFF94A3B8),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (firstPendingAdvisee != null) ...[
+                    const SizedBox(height: 10),
+                    Align(
+                      alignment: isNarrow
+                          ? Alignment.centerLeft
+                          : Alignment.centerRight,
+                      child: SizedBox(
+                        width: isNarrow ? double.infinity : null,
+                        child: FilledButton.icon(
+                          onPressed: () =>
+                              _openThesisRevisionViewer(firstPendingAdvisee),
+                          icon: const Icon(Icons.difference_outlined, size: 14),
+                          label: Text(
+                            'Cek Revisi Masuk (${firstPendingAdvisee.studentName} · ${firstPendingAdvisee.revisions.first.chapter.split(" - ").first})',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF0284C7),
+                            shape: const RoundedRectangleBorder(),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              );
+            },
+          ),
+        ),
+
+        // Daftar Kartu Mahasiswa Bimbingan
         for (final t in widget.thesisAdvisees) ...[
           Container(
             margin: const EdgeInsets.only(bottom: 12),
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: const Color(0xFFF8FAFC),
-              border: Border.all(color: const Color(0xFFCBD5E1), width: 1.5),
+              border: Border.all(
+                color: t.pendingRevisionsCount > 0
+                    ? const Color(0xFF0284C7)
+                    : const Color(0xFFCBD5E1),
+                width: t.pendingRevisionsCount > 0 ? 2 : 1.5,
+              ),
+              boxShadow: t.pendingRevisionsCount > 0
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x180284C7),
+                        offset: Offset(2, 3),
+                        blurRadius: 0,
+                      ),
+                    ]
+                  : null,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
                         '${t.studentName} (${t.studentNim})',
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          if (t.pendingRevisionsCount > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              color: const Color(0xFFFEF3C7),
+                              child: const Text(
+                                'Ada Revisi Baru',
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.bold,
+                                  color: Color(0xFFB45309),
+                                ),
+                              ),
+                            ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            color: const Color(0xFFEEF2FF),
+                            child: Text(
+                              t.status,
+                              style: const TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.bold,
+                                color: Color(0xFF4338CA),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
-                      color: const Color(0xFFEEF2FF),
-                      child: Text(
-                        t.status,
-                        style: const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF4338CA),
-                        ),
-                      ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -1194,91 +1462,165 @@ class _AdvisorPanelState extends State<AdvisorPanel> {
                   ),
                   minHeight: 6,
                 ),
+                // Box Ringkasan Revisi Aktif jika ada
+                if (t.hasRevisions) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: t.revisions.first.status == 'Disetujui (ACC)'
+                          ? const Color(0xFFF0FDF4)
+                          : (t.revisions.first.status == 'Perlu Revisi Ulang'
+                              ? const Color(0xFFFEF2F2)
+                              : const Color(0xFFFFFBEB)),
+                      border: Border.all(
+                        color: t.revisions.first.status == 'Disetujui (ACC)'
+                            ? const Color(0xFF86EFAC)
+                            : (t.revisions.first.status == 'Perlu Revisi Ulang'
+                                ? const Color(0xFFFCA5A5)
+                                : const Color(0xFFFCD34D)),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          t.revisions.first.status == 'Disetujui (ACC)'
+                              ? Icons.verified
+                              : (t.revisions.first.status == 'Perlu Revisi Ulang'
+                                  ? Icons.report_problem_outlined
+                                  : Icons.difference_outlined),
+                          size: 16,
+                          color: t.revisions.first.status == 'Disetujui (ACC)'
+                              ? const Color(0xFF15803D)
+                              : (t.revisions.first.status == 'Perlu Revisi Ulang'
+                                  ? const Color(0xFFDC2626)
+                                  : const Color(0xFFB45309)),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 2,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    'DRAF REVISI: ${t.revisions.first.chapter}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                  Text(
+                                    '(${t.revisions.first.status})',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.bold,
+                                      color: t.revisions.first.status ==
+                                              'Disetujui (ACC)'
+                                          ? const Color(0xFF15803D)
+                                          : (t.revisions.first.status ==
+                                                  'Perlu Revisi Ulang'
+                                              ? const Color(0xFFDC2626)
+                                              : const Color(0xFFB45309)),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                t.revisions.first.studentSummary,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  color: Color(0xFF475569),
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final isCompact = constraints.maxWidth < 420;
-                    if (isCompact) {
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                SizedBox(
+                  width: double.infinity,
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      Text(
+                        'Logbook: ${t.totalConsultations}x · Terakhir: ${t.lastLogbookDate}',
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          color: AppTheme.muted,
+                        ),
+                      ),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
                         children: [
-                          Text(
-                            'Logbook: ${t.totalConsultations}x · Terakhir: ${t.lastLogbookDate}',
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              color: AppTheme.muted,
+                          OutlinedButton.icon(
+                            onPressed: () => _openThesisConsultationDialog(t),
+                            icon: const Icon(
+                              Icons.rate_review_outlined,
+                              size: 14,
+                            ),
+                            label: const Text(
+                              'Logbook',
+                              style: TextStyle(fontSize: 11),
+                            ),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF4338CA),
+                              side: const BorderSide(
+                                color: Color(0xFF4338CA),
+                                width: 1.5,
+                              ),
+                              shape: const RoundedRectangleBorder(),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          SizedBox(
-                            width: double.infinity,
-                            child: OutlinedButton.icon(
-                              onPressed: () => _openThesisConsultationDialog(t),
-                              icon: const Icon(
-                                Icons.rate_review_outlined,
-                                size: 14,
+                          FilledButton.icon(
+                            onPressed: () => _openThesisRevisionViewer(t),
+                            icon: const Icon(
+                              Icons.compare_arrows_rounded,
+                              size: 15,
+                            ),
+                            label: Text(
+                              t.pendingRevisionsCount > 0
+                                  ? 'Cek Before & After (${t.pendingRevisionsCount})'
+                                  : 'Cek Before & After',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
                               ),
-                              label: const Text(
-                                'Bimbingan / Logbook',
-                                style: TextStyle(fontSize: 11),
-                              ),
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: const Color(0xFF4338CA),
-                                side: const BorderSide(
-                                  color: Color(0xFF4338CA),
-                                  width: 1.5,
-                                ),
-                                shape: const RoundedRectangleBorder(),
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 8,
-                                ),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: t.pendingRevisionsCount > 0
+                                  ? const Color(0xFF0284C7)
+                                  : const Color(0xFF334155),
+                              shape: const RoundedRectangleBorder(),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
                               ),
                             ),
                           ),
                         ],
-                      );
-                    }
-                    return Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Logbook: ${t.totalConsultations}x · Terakhir: ${t.lastLogbookDate}',
-                            style: const TextStyle(
-                              fontSize: 10.5,
-                              color: AppTheme.muted,
-                            ),
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        OutlinedButton.icon(
-                          onPressed: () => _openThesisConsultationDialog(t),
-                          icon: const Icon(
-                            Icons.rate_review_outlined,
-                            size: 14,
-                          ),
-                          label: const Text(
-                            'Bimbingan / Logbook',
-                            style: TextStyle(fontSize: 11),
-                          ),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: const Color(0xFF4338CA),
-                            side: const BorderSide(
-                              color: Color(0xFF4338CA),
-                              width: 1.5,
-                            ),
-                            shape: const RoundedRectangleBorder(),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 6,
-                            ),
-                          ),
-                        ),
-                      ],
-                    );
-                  },
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

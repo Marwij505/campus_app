@@ -726,61 +726,258 @@ abstract final class LecturerDemoData {
         id: 'TA-01',
         studentNim: '20230801041',
         studentName: 'Dimas Wahyu Pratama',
-        title: 'Penerapan Arsitektur Microservices pada Sistem Informasi Akademik Terdistribusi',
+        title:
+            'Penerapan Arsitektur Microservices pada Sistem Informasi Akademik Terdistribusi',
         stage: 'Bab 4 - Pengujian & Analisis Sistem',
         progress: 0.80,
-        lastLogbookDate: '14 Agu 2026',
+        lastLogbookDate: '16 Agu 2026',
         totalConsultations: 8,
-        status: 'Aktif Bimbingan',
-        nextTarget: 'Finalisasi Bab 5 dan Simulasi Beban Sistem (Load Testing)',
+        status: 'Revisi Bab 4 Diajukan',
+        nextTarget: 'Verifikasi Before-After Bab 4 & Load Testing k6',
+        revisions: [
+          ThesisRevisionDiff(
+            id: 'REV-DIMAS-B4',
+            chapter: 'Bab 4 - Pengujian Beban & Analisis Microservices',
+            submissionDate: '16 Agu 2026, 14:30 WIB',
+            revisionRound: 2,
+            studentSummary:
+                'Telah menambahkan skenario load testing menggunakan k6 (100 - 1.200 Virtual Users), '
+                'memperbaiki grafik perbandingan latency P99 antara monolitik vs microservices, '
+                'serta menambahkan diagram distributed tracing OpenTelemetry Jaeger sesuai arahan bimbingan 14 Agustus.',
+            lecturerFeedbackBefore:
+                'Pada draf sebelumnya, Bab 4 masih menggunakan data dummy pengujian lokal dan belum ada simulasi '
+                'beban konkurensi nyata. Tolong sertakan metrik throughput (Req/sec), latency P95/P99, '
+                'serta penanganan service failure saat salah satu node microservice down.',
+            highlightedChanges: [
+              '[+] Skenario load testing k6 hingga 1.200 Virtual Users (VUs)',
+              '[+] Analisis komparasi P99 latency: Monolitik (412 ms) vs Microservices (68 ms)',
+              '[+] Implementasi Circuit Breaker (Resilience4j) dengan threshold error 50%',
+              '[+] Diagram Distributed Tracing OpenTelemetry & Jaeger Span ID',
+            ],
+            status: 'Menunggu Review',
+            beforeContent: '''BAB 4. HASIL DAN PEMBAHASAN
+
+4.1 Pengujian Fungsionalitas Sistem (Draf Lama)
+Pengujian fungsionalitas dilakukan pada lingkungan laptop pengembang (Intel Core i5, RAM 8GB) secara lokal (localhost:8080). Pengujian dilakukan manual menggunakan Postman collection dengan 10 request berurutan. Seluruh endpoint REST API merespon dengan status code 200 OK.
+
+4.2 Pengujian Kinerja (Draf Lama - Belum Concurrency)
+Pengujian kinerja dilakukan dengan mengirimkan 20 HTTP GET request berturut-turut pada endpoint /api/v1/krs/draft:
+- Waktu respon rata-rata: 180 ms
+- Persentase sukses: 100% (20 dari 20 request)
+[CATATAN MAHASISWA PADA DRAF LAMA]:
+"Maaf Pak, pengujian konkurensi banyak user belum sempat dijalankan karena konfigurasi server benchmark k6 dan Docker Swarm belum siap. Pengujian distributed tracing juga belum terpasang."
+
+4.3 Analisis Perbandingan dengan Sistem Lama (Kualitatif Saja)
+Berdasarkan impresi pengembang, sistem microservices terasa lebih cepat karena proses autentikasi dan query KRS dipisahkan ke container berbeda. Belum ada grafik beban nyata yang menunjukkan perbedaan performa antara sistem lama dan sistem baru.''',
+            afterContent: '''BAB 4. HASIL DAN PEMBAHASAN
+
+4.1 Pengujian Fungsionalitas & Distributed Tracing (Draf Baru)
+Pengujian end-to-end dilakukan pada cluster Kubernetes lokal (k3s, 3 worker nodes, 1 master node). Seluruh alur request terdistribusi dimonitor menggunakan OpenTelemetry Java Agent dan Jaeger UI. Setiap transaksi pengisian KRS menghasilkan Trace ID global dengan 4 trace span terhubung:
+1. API Gateway Kong (Routing & Rate Limiting, span 3ms)
+2. Auth Service (JWT Verification & RBAC, span 11ms)
+3. Academic Core Service (Validasi Kuota SKS & Prasyarat, span 28ms)
+4. Database Postgres Replica (Read-Write Transaction, span 18ms)
+
+4.2 Pengujian Beban & Concurrency (Load Testing k6)
+Pengujian stres beban dilakukan menggunakan k6 framework dengan arsitektur 3 fase:
+1. Fase Ramp-up: 0 - 300 Virtual Users (VUs) dalam 2 menit.
+2. Fase Peak Load: 1.200 VUs bertahan selama 5 menit berturut-turut.
+3. Fase Recovery: 1.200 - 0 VUs dalam 1 menit.
+
+Hasil Metrik Kuantitatif Terukur:
+- Total Request Terlayani: 428.190 requests
+- Peak Throughput: 1.240 requests/second (RPS)
+- Latency P50 (Median): 24.3 ms
+- Latency P95: 51.8 ms
+- Latency P99: 68.2 ms (Memenuhi target SLA kampus < 150 ms)
+- Error Rate: 0.04% (Hanya 172 timeout saat transisi spike ke peak)
+
+4.3 Analisis Komparasi Kuantitatif: Monolitik vs Microservices
+Pengujian paralel dijalankan dengan beban identik 1.200 VUs:
+- SIAKAD Monolitik Lama: Latency rata-rata 412 ms, error rate 8.7%, penggunaan memori heap melonjak hingga 94% memicu GC pause.
+- Arsitektur Microservices Baru: Latency rata-rata 68 ms, error rate 0.04%, CPU utilitas rata-rata 61% per worker node dengan auto-scaling HPA.
+
+4.4 Ketahanan Terhadap Kegagalan (Resilience & Circuit Breaker)
+Menggunakan simulasi Chaos Engineering (Chaos Mesh) dengan mematikan pod Basis Data Relasional selama 30 detik:
+- Resilience4j Circuit Breaker berpindah ke OPEN status dalam 120 ms.
+- Request mahasiswa dialihkan ke cache Redis lokal secara transparan.
+- Sistem tidak mengalami cascading failure pada modul perkuliahan lainnya.''',
+          ),
+        ],
       ),
       ThesisAdvisee(
         id: 'TA-02',
         studentNim: '20220801019',
         studentName: 'Rian Hidayat',
-        title: 'Deteksi Kerentanan Aplikasi Web Menggunakan Pendekatan Static Application Security Testing (SAST)',
+        title:
+            'Deteksi Kerentanan Aplikasi Web Menggunakan Pendekatan Static Application Security Testing (SAST)',
         stage: 'Bab 3 - Metodologi Penelitian & Perancangan',
         progress: 0.55,
-        lastLogbookDate: '10 Agu 2026',
+        lastLogbookDate: '15 Agu 2026',
         totalConsultations: 5,
-        status: 'Aktif Bimbingan',
-        nextTarget: 'Pengumpulan Dataset CVE dan Pengujian Rule Engine',
+        status: 'Revisi Bab 3 Diajukan',
+        nextTarget: 'Evaluasi Alur AST Parser & Rule Taint Analysis',
+        revisions: [
+          ThesisRevisionDiff(
+            id: 'REV-RIAN-B3',
+            chapter: 'Bab 3 - Metodologi Penelitian & AST Rule Engine',
+            submissionDate: '15 Agu 2026, 11:20 WIB',
+            revisionRound: 1,
+            studentSummary:
+                'Telah menambahkan diagram alur pipeline AST Lexer & Parser, mendefinisikan 12 rule taint analysis '
+                'untuk OWASP Top 10 (SQL Injection & XSS), serta memasukkan rumus Precision, Recall, dan F1-Score.',
+            lecturerFeedbackBefore:
+                'Bab 3 sebelumnya masih terlalu umum. Belum ada bagan arsitektur scanner yang membedakan '
+                'antara sanitized user input vs raw user input. Rumus evaluasi True Positive dan False Discovery Rate '
+                'wajib dicantumkan.',
+            highlightedChanges: [
+              '[+] Diagram Alur Pipeline Abstract Syntax Tree (AST) & Lexical Scanner',
+              '[+] Tabel 12 Rule Engine SAST khusus PHP & Dart Source Code',
+              '[+] Formula Kuantitatif Recall, Precision, dan F1-Score Metrik Evaluasi',
+            ],
+            status: 'Menunggu Review',
+            beforeContent: '''BAB 3. METODOLOGI PENELITIAN (Draf Lama)
+
+3.1 Metode Pengumpulan Data
+Data kode sumber web dikumpulkan dari repositori open-source GitHub dengan lisensi MIT. Terdapat beberapa berkas PHP yang memiliki celah keamanan.
+
+3.2 Perancangan Alat Penguji
+Alat penguji dibuat menggunakan bahasa pemrograman Python. Kode program akan dibaca baris per baris menggunakan ekspresi reguler (Regex) untuk mencari kata kunci berbahaya seperti `mysql_query` atau `SELECT * FROM`.
+
+3.3 Evaluasi Sistem
+Hasil scanning akan dicatat dan dibandingkan apakah celah keamanan berhasil terdeteksi atau tidak secara visual.''',
+            afterContent: '''BAB 3. METODOLOGI PENELITIAN (Draf Baru)
+
+3.1 Alur Deteksi Statis (SAST Engine Pipeline)
+Proses deteksi keamanan source code dibagi menjadi 4 tahapan sistematis:
+1. Lexical Analysis & Tokenizing: Memecah kode sumber menjadi token semantik.
+2. AST Construction: Membangun pohon sintaks abstrak (Abstract Syntax Tree) lengkap dengan hierarki relasi antar fungsi.
+3. Control Flow Graph (CFG) & Taint Analysis: Melacak aliran data dari Source (titik masukan pengguna seperti \$_GET, \$_POST) menuju Sink (titik eksekusi sensitif seperti query database atau renderer HTML).
+4. Sanitizer Checker: Memeriksa apakah terdapat fungsi sanitasi/encoding (misal: htmlspecialchars, prepared statements) sebelum data mencapai Sink.
+
+3.2 Matriks 12 Rule Set OWASP Top 10
+Didefinisikan 12 aturan spesifik, antara lain:
+- RULE-SEC-01: Direct Concatenation in SQL Query without parameterization.
+- RULE-SEC-02: Unescaped Echo/Print in DOM Context (Reflected XSS).
+- RULE-SEC-03: Insecure Deserialization in Object Streams.
+
+3.3 Metrik Evaluasi Kuantitatif
+Evaluasi scanner diukur menggunakan Confusion Matrix standar NIST:
+- Precision = TP / (TP + FP)
+- Recall = TP / (TP + FN)
+- F1-Score = 2 * (Precision * Recall) / (Precision + Recall)
+- False Discovery Rate (FDR) = FP / (TP + FP)''',
+          ),
+        ],
       ),
       ThesisAdvisee(
         id: 'TA-03',
         studentNim: '20220801033',
         studentName: 'Nadia Safitri',
-        title: 'Klasifikasi Sentimen Ulasan Mahasiswa pada SIAKAD Menggunakan Algoritma IndoBERT',
+        title:
+            'Klasifikasi Sentimen Ulasan Mahasiswa pada SIAKAD Menggunakan Algoritma IndoBERT',
         stage: 'Bab 5 - Kesimpulan & Rekomendasi (Pra-Sidang)',
         progress: 0.95,
         lastLogbookDate: '15 Agu 2026',
         totalConsultations: 11,
-        status: 'Siap Daftar Sidang',
+        status: 'Revisi Bab 5 Disetujui (ACC)',
         nextTarget: 'Pendaftaran Sidang Skripsi & Pengesahan Dosen Pembimbing',
+        revisions: [
+          ThesisRevisionDiff(
+            id: 'REV-NADIA-B5',
+            chapter: 'Bab 5 - Kesimpulan & Rekomendasi Terapan',
+            submissionDate: '14 Agu 2026, 09:00 WIB',
+            revisionRound: 3,
+            studentSummary:
+                'Telah menambahkan rekomendasi integrasi arsitektur IndoBERT ke sistem tiket keluhan mahasiswa kampus '
+                'dan melampirkan lembar pengujian F1-Score 94.2%.',
+            lecturerFeedbackBefore:
+                'Saran dan implikasi praktis perlu lebih tajam agar hasil riset bisa langsung dipakai oleh biro IT kampus.',
+            highlightedChanges: [
+              '[+] Blueprint integrasi model NLP IndoBERT ke API Biro Akademik',
+              '[+] Analisis mitigasi bias data bahasa gaul / slang mahasiswa',
+            ],
+            status: 'Disetujui (ACC)',
+            lecturerDecisionNotes:
+                'Revisi Bab 5 sangat baik dan rekomendasi implementasinya konkret. Naskah skripsi lengkap di-ACC untuk pendaftaran sidang sarjana.',
+            beforeContent: '''BAB 5. KESIMPULAN DAN SARAN (Draf Lama)
+
+5.1 Kesimpulan
+Model IndoBERT dapat digunakan untuk mengklasifikasikan ulasan mahasiswa dengan akurasi yang cukup tinggi.
+
+5.2 Saran
+Sebaiknya kampus memperbanyak server GPU agar model dapat dilatih lebih cepat.''',
+            afterContent: '''BAB 5. KESIMPULAN DAN SARAN (Draf Baru)
+
+5.1 Kesimpulan
+1. Fine-tuning model IndoBERT-base pada dataset 5.400 ulasan kepuasan mahasiswa menghasilkan akurasi 94.2%, Precision 93.8%, dan F1-Score 94.0%, mengungguli baseline SVM (78.4%) dan LSTM (84.1%).
+2. Pemanfaatan tokenizer bahasa Indonesia terbukti efektif menangani singkatan akademik (seperti 'dospem', 'krs', 'bap') dengan OOV (Out of Vocabulary) rate hanya 1.8%.
+
+5.2 Implikasi Praktis & Rekomendasi
+1. Integrasi API Gateway: Layanan klasifikasi dapat dipasang sebagai webhook asynchronous pada Portal Pengaduan SIAKAD untuk auto-tagging prioritas keluhan fasilitas vs akademik.
+2. Pengembangan Lanjutan: Disarankan eksplorasi model LoRA (Low-Rank Adaptation) untuk menghemat kebutuhan komputasi GPU hingga 65% saat re-training semesteran.''',
+          ),
+        ],
       ),
       ThesisAdvisee(
         id: 'TA-04',
         studentNim: '20220801077',
         studentName: 'Taufiqurrahman',
-        title: 'Implementasi Algoritma YOLOv8 untuk Pengawasan Kehadiran Mahasiswa Berbasis Citra',
+        title:
+            'Implementasi Algoritma YOLOv8 untuk Pengawasan Kehadiran Mahasiswa Berbasis Citra',
         stage: 'Bab 2 - Landasan Teori & Kajian Pustaka',
         progress: 0.35,
-        lastLogbookDate: '01 Agu 2026',
-        totalConsultations: 3,
-        status: 'Perlu Revisi Teori',
-        nextTarget: 'Perbaikan Matriks Penelitian Sejenis & Algoritma Pendeteksi Wajah',
+        lastLogbookDate: '10 Agu 2026',
+        totalConsultations: 4,
+        status: 'Perlu Revisi Ulang Bab 2',
+        nextTarget: 'Perbaikan Sitasi Jurnal Internasional Scopus',
+        revisions: [
+          ThesisRevisionDiff(
+            id: 'REV-TAUFIQ-B2',
+            chapter: 'Bab 2 - Kajian Pustaka & Komparasi YOLO',
+            submissionDate: '10 Agu 2026, 16:00 WIB',
+            revisionRound: 2,
+            studentSummary:
+                'Menambahkan tabel perbandingan mAP dan inference latency arsitektur YOLOv5 vs YOLOv8.',
+            lecturerFeedbackBefore:
+                'Kajian pustaka masih didominasi blog dan artikel non-peer-reviewed. Wajib ganti dengan minimal 5 jurnal internasional IEEE/Scopus 5 tahun terakhir.',
+            highlightedChanges: [
+              '[+] Tabel perbandingan arsitektur anchor-free YOLOv8',
+              '[!] Masih perlu penyelarasan format sitasi standar IEEE',
+            ],
+            status: 'Perlu Revisi Ulang',
+            lecturerDecisionNotes:
+                'Draf sudah memuat tabel YOLOv8, namun sitasi referensi no 4 dan 6 masih dari Medium/blog bukan jurnal bereputasi. Mohon ganti dengan paper IEEE Access atau CVPR.',
+            beforeContent: '''BAB 2. LANDASAN TEORI (Draf Lama)
+
+2.1 Deteksi Objek
+Deteksi objek adalah cabang ilmu komputer vision. Penulis mengambil referensi dari postingan website Medium tentang cara kerja bounding box.
+
+2.2 YOLO
+YOLO (You Only Look Once) adalah metode deteksi cepat. Versi yang banyak dipakai adalah YOLOv5.''',
+            afterContent: '''BAB 2. LANDASAN TEORI (Draf Revisi)
+
+2.1 Evolusi Deteksi Wajah dalam Ruang Kelas
+Deteksi wajah jamak (multi-face recognition) di dalam ruang kuliah menghadapi tantangan variasi pencahayaan dan oklusi parsial (sudut pandang kamera CCTV miring).
+
+2.2 Arsitektur Anchor-Free YOLOv8
+Berbeda dengan generasi sebelumnya (YOLOv5/v7) yang mengandalkan anchor boxes pradesain, YOLOv8 mengadopsi anchor-free detection head dengan Task-Aligned Assigner yang secara signifikan mengurangi kompleksitas regresi bounding box (Jocher et al., 2023).''',
+          ),
+        ],
       ),
       ThesisAdvisee(
         id: 'TA-05',
         studentNim: '20220801090',
         studentName: 'Farhan Maulana',
-        title: 'Pengembangan Chatbot Konsultasi Akademik Berbasis Large Language Model Terlokalisasi',
+        title:
+            'Pengembangan Chatbot Konsultasi Akademik Berbasis Large Language Model Terlokalisasi',
         stage: 'Bab 4 - Implementasi & Evaluasi Model',
         progress: 0.70,
         lastLogbookDate: '12 Agu 2026',
         totalConsultations: 7,
         status: 'Aktif Bimbingan',
         nextTarget: 'Uji Akurasi Respon Menggunakan Metrik ROUGE dan BLEU',
+        revisions: [],
       ),
     ];
   }

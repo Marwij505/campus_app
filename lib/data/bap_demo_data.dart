@@ -462,23 +462,23 @@ abstract final class BapDemoData {
   // ─────────────────────── STATUS AKADEMIK MAHASISWA ───────────────────────
   static const List<StudentAcademicStatus> studentStatuses = [
     StudentAcademicStatus(
-      nim: '20240801001',
-      name: 'Reza Firmansyah',
+      nim: '20240801002',
+      name: 'Reifan Ardissa',
       major: 'Teknik Informatika',
       entryYear: 2024,
-      currentSemester: 3,
-      status: AcademicStatusType.active,
-      gpa: 3.72,
-      passedCredits: 46,
-    ),
-    StudentAcademicStatus(
-      nim: '20230801042',
-      name: 'Indah Permatasari',
-      major: 'Sistem Informasi',
-      entryYear: 2023,
       currentSemester: 5,
       status: AcademicStatusType.active,
-      gpa: 3.45,
+      gpa: 3.73,
+      passedCredits: 82,
+    ),
+    StudentAcademicStatus(
+      nim: '20230803067',
+      name: 'Salsabila Hamka',
+      major: 'Sistem Informasi',
+      entryYear: 2024,
+      currentSemester: 5,
+      status: AcademicStatusType.active,
+      gpa: 3.83,
       passedCredits: 82,
     ),
     StudentAcademicStatus(
