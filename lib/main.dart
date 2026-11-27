@@ -5,7 +5,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
@@ -27,6 +27,10 @@ import 'features/auth/login_page.dart';
 import 'features/dashboard/dashboard_page.dart';
 import 'features/leave/leave_repository.dart';
 import 'features/leave/leave_page.dart';
+import 'features/leave/permission_repository.dart';
+import 'features/chatbot/campus_chat_repository.dart';
+import 'features/chatbot/chat_controller.dart';
+import 'features/chatbot/chat_page.dart';
 
 Future<void> main() async {
   // Siapkan Flutter sebelum menggunakan layanan dan aset.
@@ -94,8 +98,47 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
       (widget.service == null
           ? SupabaseAcademicRepository(Supabase.instance.client)
           : const EmptyDashboardRepository());
-  // Antrean simulasi bertahan saat berganti akun untuk mencoba alur lintas peran.
+  // Legacy repository remains only for fixture previews; real sessions use Cloud.
   late final _leaves = LeaveRepository(session: () => _service.currentUser);
+  late final PermissionRepository? _permissions = switch (_service) {
+    SupabaseAuthService(:final client) => SupabasePermissionRepository(client),
+    _ => null,
+  };
+  late final CampusChatRepository? _campusChat = switch (_service) {
+    SupabaseAuthService(:final client) => SupabaseCampusChatRepository(client),
+    _ => null,
+  };
+
+  Future<void> _openStaffChat() async {
+    final user = _service.currentUser;
+    if (user == null) return;
+    final chat = ChatController(campus: _campusChat)..updateProfile(user);
+    chat.openLeave = _openPermissions;
+    void guardSession() {
+      if (mounted && _service.currentUser?.id != user.id) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      }
+    }
+
+    _service.addListener(guardSession);
+    try {
+      await Navigator.of(context)
+          .push(AppMotion.route(ChatPage(controller: chat)));
+    } finally {
+      _service.removeListener(guardSession);
+      chat.dispose();
+    }
+  }
+
+  void _openPermissions() => Navigator.of(context).push(
+    AppMotion.route(
+      LeavePage(
+        repository: _leaves,
+        cloudRepository: _permissions,
+        onLogout: _logout,
+      ),
+    ),
+  );
 
   // null berarti pengguna belum login atau sudah keluar.
   StudentProfile? _student;
@@ -270,17 +313,24 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
                   key: ValueKey('academic-staff-${_student!.id}'),
                   repository: _repository,
                   onLogout: _logout,
+                  onOpenPermissions: _permissions == null
+                      ? null
+                      : _openPermissions,
+                  onOpenChat: _campusChat == null ? null : _openStaffChat,
                 )
               : LeavePage(
                   key: ValueKey('staff-${_student!.nim}'),
                   repository: _leaves,
                   onLogout: _logout,
+                  cloudRepository: _permissions,
                 )
         : DashboardPage(
             key: const ValueKey('dashboard'),
             student: _student!,
             repository: _repository,
             leaveRepository: _leaves,
+            permissionRepository: _permissions,
+            chatRepository: _campusChat,
             authService: _service,
             onLogout: _logout,
           ),

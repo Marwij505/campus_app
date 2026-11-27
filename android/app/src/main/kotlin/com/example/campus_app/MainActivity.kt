@@ -28,7 +28,7 @@ class MainActivity : FlutterActivity() {
                             putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end)
                             putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, call.argument<Boolean>("allDay") ?: false)
                             putExtra(CalendarContract.Events.EVENT_TIMEZONE, "Asia/Jakarta")
-                            putExtra(CalendarContract.Events.DESCRIPTION, "Salinan SIAKAD. Perbarui/hapus jika jadwal berubah.")
+                            putExtra(CalendarContract.Events.DESCRIPTION, call.argument<String>("description") ?: "Salinan SIAKAD. Perbarui/hapus jika jadwal berubah.")
                         }
                         try {
                             startActivity(intent)

@@ -11,3 +11,7 @@ verify_jwt = false
 [functions.private-file]
 # Handler memvalidasi JWT lewat Auth.getUser, RLS pemilik, dan sesi aplikasi.
 verify_jwt = false
+
+[functions.permission-file]
+# Auth.getUser + RLS penugasan/sesi; bucket privat, tanpa signed URL.
+verify_jwt = false

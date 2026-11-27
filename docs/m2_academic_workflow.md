@@ -1,7 +1,17 @@
 # M2 November 2026 — Registrasi, pembayaran, KRS, jadwal
 
-Status checkpoint 17 November 2026: **IN PROGRESS — backend dan seed aktif di Supabase cloud; alur baca mahasiswa, notifikasi, dan ekspor web terverifikasi end-to-end**. Pengujian UI petugas, dua akun nyata, race transaksi baru, dan kalender/perangkat Android masih terbuka.
+Status 22 November 2026: **IMPLEMENTASI SIAP — MENUNGGU VALIDASI AKHIR** untuk lingkup pembayaran simulator. Registrasi, pembayaran, KRS, jadwal, transisi, notifikasi dan kalender terhubung dalam source/cloud. UI pembayaran Dante–Yanto dan pengesahan KRS Dante–Herman telah lulus; batas validasi kalender dan skenario lainnya tercatat di bawah. Bukan status COMPLETED atau penerimaan dengan pengecualian.
 M1 tetap **ACCEPTED WITH TEST EXCEPTIONS**, AT-006/008/044/057 tidak berubah.
+
+**Perubahan waktu, 22 November — AKTIF DI CLOUD DEVELOPMENT:** setelah izin eksplisit sinkronisasi backend, migrasi `20261122081130_m2_server_clock.sql` diterapkan ke `campus-app` (`taqmosufhapstehgeonz`, ACTIVE_HEALTHY, PostgreSQL 17.11.0.003). Riwayat 13 migrasi sebelumnya cocok; kini seluruh **14 nama/versi migrasi lokal dan cloud cocok**. Nomor draft `20261122081500` diganti mengikuti nomor yang diberikan MCP; isi SQL tetap. Tidak melakukan migration repair. MCP tidak menyediakan dry-run; SQL yang sama sebelumnya diuji dalam PostgreSQL WASM terisolasi (207 assertion). Schema public/private/auth/storage terverifikasi; tidak ada perubahan Edge Function.
+
+Migrasi memisahkan `clock_mode=server` dari `demo` (asal data/pembayaran simulasi). Hanya dua override jam seed Dante 2026-1/2026-2 dihapus; KRS, transaksi, riwayat pertemuan dan tanggal historis tetap. `private.m2_now` memakai waktu transaksi server, ditampilkan dalam Asia/Jakarta. `clock_mode=fixture` memerlukan data demo dan waktu eksplisit, hanya ditetapkan administrator dalam pengujian terisolasi. Helper seed diperbarui **tanpa dipanggil**. Tidak ada reset, penimpaan data, pembayaran nyata, commit atau push.
+
+Validasi perubahan waktu: **207 assertion SQL PASS**, mencakup migrasi pada data lama sintetis, kesamaan sebelas tabel historis, waktu server pada RPC, batas WIB, penolakan override dari klien, dan regresi pembayaran/KRS/notifikasi. **10 tes Flutter akademik PASS**: sembilan lulus pada run awal, satu tes baru diperbaiki tipe fixture-nya lalu lulus saat dijalankan sendiri. Log: `build/m2-server-clock-sql.log`, `build/m2-server-clock-flutter.log`, `build/m2-server-clock-flutter-retry.log`. Tidak menjalankan analyzer, suite penuh atau build. Screenshot pengguna 22 November membuktikan analyzer bersih, 265 tes dan build web/APK berhasil **sebelum patch waktu ini**; warning Java/SDK tidak menggagalkan build.
+
+Verifikasi cloud 22 November sekitar 15:13 WIB: **58 assertion RPC/RLS PASS** dari `tool/m2_cloud_smoke.sql`, seluruh perubahan pengujian di-ROLLBACK. Mencakup `server_now=now()`, mode server tanpa override, blok pengubahan jam oleh klien, pembayaran, KRS, transisi, notifikasi, pembatasan pemilik/sesi/peran/anon. Sesi untuk probe SQL disiapkan hanya dalam transaksi rollback; bukan bukti login UI baru. **32 fingerprint sebelum/sesudah migrasi dan sesudah rollback identik**: 28 tabel data publik/privat (registrasi mengecualikan hanya dua kolom clock), identitas tiga Auth, 38 kebijakan RLS, pengaturan RLS/ACL 31 tabel, dan 35 fungsi lain. Dante tetap satu mahasiswa, KRS sah tujuh mata kuliah/19 SKS, satu invoice/pembayaran/alokasi Rp17,5 juta, nol ekivalensi; seluruh 580 acara dan riwayat tetap. Kedua registrasi memakai `clock_mode=server`, `demo_now=null`, `demo=true`; tidak ada periode fixture tersisa. Advisor tidak menambah temuan: tujuh INFO tabel private dengan RLS tanpa policy memang membatasi akses langsung; WARN lama [leaked password protection belum aktif](https://supabase.com/docs/guides/auth/password-security#password-strength-and-leaked-password-protection) tetap di luar perubahan ini.
+
+Uji manual berikutnya: pengguna menjalankan analyzer/full test/build, refresh/login Dante, lalu memeriksa label **Waktu server**, semester 1, KRS 19 SKS/lunas, pertemuan 9 mulai 23 November 08:00 WIB untuk Dasar Sistem Informasi, riwayat UTS dan UAS. Mengubah jam perangkat tidak boleh membuka KRS/pembayaran di luar tenggat. Jangan mengubah tanggal cloud untuk tes batas; gunakan fixture terisolasi. Notifikasi direkonsiliasi saat snapshot/command/refresh aplikasi; perubahan ini tidak menambahkan push latar belakang atau sinkronisasi otomatis kalender. Pengujian impor/alarm kalender yang tertunda tetap berlaku.
 
 ## Sumber dan keputusan
 
@@ -15,7 +25,7 @@ M1 tetap **ACCEPTED WITH TEST EXCEPTIONS**, AT-006/008/044/057 tidak berubah.
 - Pengguna memilih **MKU102 Pendidikan Agama Kristen** untuk Dante. Paket tujuh mata kuliah berjumlah 19 SKS. Pilihan ini tidak mengubah biodata agama M1.
 - Instruksi biaya 16 November: **Rp140.000.000 untuk semester 1–8**, dibagi rata **Rp17.500.000 per semester**. Semester 9 dan seterusnya **Rp10.000.000 per semester**. Pembagian rata adalah konfigurasi demo dari anggaran pengguna, bukan kutipan tarif resmi kampus; belum ada rincian komponen atau aturan biaya cuti/mengulang dari kampus. Tidak menambahkan biaya SKS, praktikum, denda, atau selisih Karyawan tanpa sumber. Kedua jalur menggunakan nominal sama dan penawaran berbeda. Semester untuk tarif berasal dari registrasi mahasiswa, bukan nomor periode atau angkatan.
 - Pembayaran M2 hanya simulator, rekening `BCA-SIMULASI-BUKAN-REKENING`, QR berupa payload nonpembayaran. Tidak ada merchant, transfer, atau rekening produksi.
-- Jam demo ditetapkan pada enrollment fixture oleh administrator; jam operasional memakai server. Hak staf berasal dari tabel privat, bukan user_metadata. Auth dan batas sesi tetap M1.
+- Jam operasional server sudah aktif di cloud melalui migrasi 22 November di atas, terpisah dari fixture. Hak staf berasal dari tabel privat, bukan user_metadata. Auth dan batas sesi tetap M1.
 - SKS, nominal integer, biaya kanal nol, prasyarat, batas KRS, deadline, cuti, dan penawaran demo merupakan konfigurasi demo; bukan kebijakan resmi kampus.
 
 ## Batas persetujuan
@@ -69,7 +79,7 @@ Target: **Supabase development campus-app (`taqmosufhapstehgeonz`)**. Aktif seja
 
 ## Matriks penerimaan
 
-PASS lokal berarti test source/SQL memori. PASS RPC cloud berarti fungsi PostgreSQL terpasang diuji dengan role authenticated dalam transaksi rollback, bukan login Auth HTTP petugas. PASS UI cloud berarti diuji melalui aplikasi dengan login Dante asli. Batas tiap kriteria berikut tetap berlaku.
+PASS lokal berarti test source/SQL memori. PASS RPC cloud berarti fungsi PostgreSQL terpasang diuji dengan role authenticated dalam transaksi rollback, bukan login Auth HTTP petugas. PASS UI cloud berarti diuji melalui aplikasi dengan login akun asli Dante dan, sesuai skenario, Herman/Yanto. Batas tiap kriteria berikut tetap berlaku.
 
 | Kriteria | Bukti lokal / batas |
 |---|---|
@@ -90,7 +100,7 @@ PASS lokal berarti test source/SQL memori. PASS RPC cloud berarti fungsi Postgre
 | M2-15 | PASS lokal: cicilan lanjutan lewat tenggat, saldo benar, KRS tetap sah; tidak ada cuti otomatis kedua. |
 | M2-16 | PASS lokal + RPC cloud event pembayaran/read/deduplikasi; UI mark-read menghasilkan read_at cloud dan badge 0. Logout/login kedua untuk status baca belum diuji. |
 | M2-17 | PASS lokal: KRS/cuti/registrasi dan jadwal versi baru; notif privat/expiry. Pengujian reminder perangkat bukan bagian hasil ini. |
-| M2-18 | PASS format .ics, mock Android method channel/cancel, serta ekspor .ics dari UI cloud. Impor kalender eksternal, handler Android dan alarm perangkat NOT RUN. |
+| M2-18 | PASS format .ics, mock Android method channel/cancel, serta ekspor .ics dari UI cloud. Dialog ekspor Android tampil; emulator tanpa handler kalender. Fallback berbagi .ics, impor kalender eksternal, handler yang tersedia dan alarm perangkat belum diverifikasi. |
 | M2-19 | PASS lokal: revisi/pembatalan/pelunasan, recheck ekspor dan peringatan salinan; verifikasi kalender eksternal nyata NOT RUN. |
 | M2-20 | PASS lokal batas waktu/refresh/resume; PASS RPC cloud transisi otomatis ke semester 2; UI cloud periode 2 belum aktif dan KRS terkunci. Pergantian jam skenario saat aplikasi aktif belum diuji end-to-end. |
 | M2-21 | PASS SQL lokal: bulan biasa/ujung bulan/leap year, immutable deadline; email NOT RUN (opsional, tidak diaktifkan). |
@@ -102,12 +112,62 @@ PASS lokal berarti test source/SQL memori. PASS RPC cloud berarti fungsi Postgre
 **Checkpoint 18 November:** enam migrasi M2 aktif (13 total), login-with-nim v3 mendukung NIP enam digit. Herman 0221028503 (academic/validator) dan Yanto 112233 (finance/reconcile) memiliki Auth yang dibuat pengguna, profil/identitas privat, tanpa students palsu. Kedua email dummy diblokir dari pemulihan; tidak mengirim email. Tiga assertion cloud tambahan memastikan lookup Yanto, tidak ada students, dan OTP dummy diblokir. Saat meminta pengguna login, sertakan ID akun.
 
 - Flutter penuh **265 PASS**, termasuk perbaikan profil stale akibat broadcast sesi antar-tab dan variasi NIP Yanto; suite Auth **21 PASS** merupakan subset. Refresh token sesi sama tetap valid; perubahan akun/session_id membuang profil lama tanpa mencabut sesi tab lain.
-- **183 assertion SQL M2 PASS**, **53 assertion cloud smoke PASS** (dijalankan ulang 18 November dengan rollback), **8 assertion isolasi dua sesi asli PASS**, serta **3 assertion provisioning Yanto PASS**. Backend email guard sebelumnya 16 PASS; suite backend historis 24 PASS termasuk 33 assertion M1. Bukan angka yang dijumlahkan menjadi satu suite.
+- **183 assertion SQL M2 PASS**, **53 assertion cloud smoke PASS** (dijalankan ulang 19 November setelah pembersihan fixture, dengan rollback), **8 assertion isolasi dua sesi asli PASS**, serta **3 assertion provisioning Yanto PASS**. Backend email guard sebelumnya 16 PASS; suite backend historis 24 PASS termasuk 33 assertion M1. Bukan angka yang dijumlahkan menjadi satu suite.
 - Uji ruang: Herman menerbitkan perubahan sementara UAS General English 9 Januari 2027; cloud revisi 2, notifikasi muncul di dashboard Dante. Herman memulihkan ruang asli: revisi 3, dua audit/notifikasi, waktu tetap 01:00–03:00 UTC/08:00–10:00 WIB. KRS/nilai tidak berubah.
 - Uji idempotensi bersamaan: fixture `m2-verify-20261117`, dua fetch dari sesi Dante dimulai pada 0,2/1,5 ms dan selesai 113,2/109,6 ms. Keduanya HTTP 200/ok dan payment_id sama, database hanya satu transaksi pending. Seluruh fixture dibersihkan; satu invoice/alokasi asli, dua registrasi, tujuh KRS, nol ekivalensi tetap. Ini bukan bukti race verifikasi/alokasi oleh dua petugas.
 - Analyzer bersih, web final PASS (72,8 detik), APK final PASS (21,4 detik), mencakup NIP Yanto dan batas sesi. Runner widget Chrome yang pernah berhenti loading tetap NOT RUN; uji interaktif Chrome berbeda dan berhasil.
 - **UI tiga akun 19 November PASS:** Dante mengirim bukti BCA simulator, Yanto memverifikasi, cloud menyimpan paid/satu alokasi/verified_by Yanto dan UI Dante menjadi aktif/lunas. Dante menyimpan/mengajukan tujuh kelas sementara dari katalog 2026 (19 SKS/MKU102); Herman mengesahkan. Jadwal pribadi kosong sebelum sah dan muncul sesudahnya. Seluruh fixture kemudian dihapus; verifikasi akhir 3 Auth/1 mahasiswa, 2 registrasi, 1 invoice/alokasi asli, 7 KRS/19 SKS, nol ekivalensi. Dua audit publikasi ruang tetap dipertahankan.
-- Kalender eksternal, handler/alarm dan runtime Android masih diverifikasi. Emulator Medium_Phone dijalankan tanpa reset data. Provider pembayaran eksternal dan email M2 tetap tidak diaktifkan. M1 AT-006/008/044/057 tetap pengecualian.
+- Android 19 November: pemasangan APK tanpa reset, login Dante, dashboard, KRS sah 19 SKS, jadwal UTS/UAS dan dialog ekspor UAS Dasar Sistem Informasi 4 Januari 2027 08:00–10:00 WIB berhasil diamati. Log error AndroidRuntime/flutter kosong saat diperiksa. Emulator tidak memiliki handler kalender; uji berhenti sebelum Lanjut. Fallback berbagi .ics, penyimpanan/import kalender dan alarm belum lulus. Provider pembayaran eksternal dan email M2 tidak diaktifkan; simulator internal memenuhi lingkup implementasi. M1 AT-006/008/044/057 tetap pengecualian.
 - Log `build/m2-*.log`; cloud smoke `tool/m2_cloud_smoke.sql`. Tidak ada commit/push.
 
 Referensi API yang diperiksa: [Supabase RLS](https://supabase.com/docs/guides/database/postgres/row-level-security), [database functions](https://supabase.com/docs/guides/database/functions), [changelog Flutter v3](https://supabase.com/changelog/supabase-flutter-v3), [Bank Indonesia QRIS](https://www.bi.go.id/id/fungsi-utama/sistem-pembayaran/ritel/kanal-layanan/qris/default.aspx), [Android calendar intents](https://developer.android.com/guide/components/intents-common#Calendar). Batas QRIS simulator memakai Rp10 juta; tidak mengaktifkan pembayaran bank atau merchant nyata.
+
+## Validasi manual akhir — 22 November 2026
+
+Checkpoint ini hanya memperbarui dokumentasi. Tidak ada perubahan kode aplikasi, database, commit/push, atau pengulangan tes/build oleh agen. Bukti 265 tes Flutter/analyzer/build di atas adalah hasil checkpoint sebelumnya, bukan pengujian baru 22 November. Jalankan pemeriksaan luas sekali pada checkpoint pilihan pengguna; tidak perlu mengulangnya untuk setiap koreksi dokumentasi.
+
+### Perintah checkpoint
+
+Dari root repository, gunakan SDK Flutter/JDK yang sudah dipakai proyek:
+
+```powershell
+flutter analyze --no-pub
+flutter test --no-pub
+flutter build web --no-pub
+flutter build apk --debug --no-pub
+```
+
+Untuk validasi backend terarah bila SQL/otorisasi berubah:
+
+```powershell
+deno test --cached-only --allow-read --allow-env --no-lock tool/m2_sql_test.ts
+```
+
+Suite SQL ini memakai database memori sementara, bukan backend aplikasi pengganti cloud. Smoke PostgreSQL cloud tersedia di `tool/m2_cloud_smoke.sql`; jika diperlukan, jalankan **seluruh** skrip sekaligus pada SQL Editor project `campus-app`, termasuk `BEGIN` dan `ROLLBACK`. Jangan menjalankan potongan setup sesi/izin sendiri. Hasil yang diharapkan adalah pesan PASS dan tidak ada fixture persisten.
+
+### Akun dan perlindungan data
+
+- Dante: NIM **20240801001**; Herman: NIDN **0221028503**, academic/validator; Yanto: NIP **112233**, finance/reconcile. Password hanya dimasukkan di aplikasi. Email Herman/Yanto dummy dan pemulihan email diblokir.
+- Gunakan profil browser/incognito terpisah untuk skenario multiakun. Untuk uji pergantian sesi antar-tab, gunakan dua tab dalam profil yang sama secara sengaja.
+- Dante asli harus tetap semester 1/angkatan 2026, 7 mata kuliah/19 SKS, MKU102 Kristen, nol ekivalensi, dua registrasi, satu invoice/alokasi simulasi Rp17,5 juta. Jangan mengubah jam demo, menghapus pembayaran, atau mereset KRS asli demi mengulang alur.
+- Fixture `m2-verify-20261117` sudah dihapus. Skenario mutasi tambahan di bawah membutuhkan fixture terisolasi yang disiapkan dan dibersihkan secara terkontrol; jangan mencoba menjalankannya pada tagihan/KRS Dante yang sudah sah. Uji UI pembayaran/KRS dasar sudah PASS sehingga tidak wajib diulang tanpa perubahan relevan.
+
+### Pemeriksaan UI yang perlu dilakukan
+
+| Lingkup | Langkah manual dan hasil yang diharapkan |
+|---|---|
+| Dasar mahasiswa (M2-01/02/08/10/11) | Login Dante pada web dan Android. Cocokkan semester 1/2026, 19 SKS dengan satu MKU102, ekivalensi kosong, pembayaran lunas simulasi Rp17,5 juta, jadwal KRS sah/WIB. Profil/biodata/berkas M1 tetap dapat dibuka. Semester 2 belum aktif; KRS terkunci. |
+| Pergantian akun dan izin (M2-09) | Pada profil browser sama, login Herman lalu login Dante di tab kedua. Tab pertama harus membuang profil/kontrol staf lama dan meminta login; bukan mempertahankan profil Herman dengan sesi Dante. Pada profil terisolasi, Herman hanya akademik/validator, Yanto hanya finance/reconcile, Dante tidak mendapat panel staf. Refresh token sesi yang sama tidak boleh mengeluarkan pengguna. Jangan mengirim token ke chat. |
+| Notifikasi persisten (M2-16/17) | Tandai satu notifikasi dibaca, logout, login kembali. Status baca/badge tetap konsisten dan notifikasi tidak bocor antar akun. Uji baca awal sudah PASS; siklus logout/login eksplisit masih perlu dicatat. |
+| Kalender Android tanpa handler (M2-18) | Buka jadwal ujian mendatang → Tambah ke Kalender → Batal: tetap di aplikasi. Ulangi → Lanjut pada emulator tanpa kalender: lembar berbagi `.ics` harus muncul tanpa crash. Tutup tanpa mengirim ke orang lain. Ini langkah yang belum selesai pada 19 November. |
+| Kalender dengan handler dan impor (M2-18/19) | Pada perangkat dengan aplikasi kalender, Lanjut harus membuka formulir berisi judul/waktu yang benar; simpan hanya salinan uji yang memang diinginkan. Pada web, unduh `.ics` dan impor ke kalender uji. Verifikasi WIB, durasi, UID stabil, all-day/akhir eksklusif bila relevan, serta tidak ada nominal/rekening/token. Jangan menganggap dialog terbuka sebagai bukti tersimpan. |
+| Reminder dan perubahan kalender (M2-17/19) | Atur reminder pada salinan kalender uji dan amati notifikasi perangkat sesuai jadwal. Ubah/batalkan event fixture lewat akademik; notifikasi aplikasi harus muncul dan salinan eksternal harus diperbarui/dihapus manual. Setelah tagihan fixture lunas, pengingat pembayaran lama tidak boleh dapat diekspor ulang. Notifikasi perangkat dan kalender eksternal belum dibuktikan. |
+| Pembayaran dan jalur (M2-03/04/05/12/14/15) | Hanya fixture: pilih Reguler/Karyawan dan kelas yang sesuai; preview lalu konfirmasi skema 1×/3×/6×. Total harus tepat Rp17,5 juta, biaya kanal nol; QR simulator menolak nominal di atas batas. Uji batal/gagal/kedaluwarsa, bukti BCA tetap pending review, tolak/setujui oleh Yanto. Cicilan pertama sah mengaktifkan; sisa utang tetap ada hingga lunas; jalur/skema terkunci setelah bayar. Uji UI 1× berhasil; variasi lainnya telah diuji SQL. |
+| Konkurensi pembayaran (M2-06/23) | Hanya fixture: dua sesi petugas memverifikasi pembayaran yang sama hampir bersamaan. Harus tepat satu alokasi, satu perubahan saldo, retry aman. Kasus referensi berbeda/lintas kanal atau pembayaran lebih masuk rekonsiliasi tanpa kredit ganda. Dua permintaan penciptaan bersamaan sudah PASS; race verifikasi/alokasi belum dibuktikan pada dua koneksi. |
+| KRS (M2-07/08) | Hanya fixture aktif: simpan draf, ajukan, kembalikan revisi, ajukan ulang, sahkan oleh Herman. Uji duplikasi mata kuliah/agama, kelas tidak sesuai jalur, bentrok/praktikum, prasyarat, batas SKS, versi usang dan jendela tutup harus ditolak. Jadwal pribadi hanya muncul sesudah sah. Alur UI simpan/ajukan/sahkan 19 SKS sudah PASS; variasi penolakan telah diuji SQL. |
+| Cuti dan pergantian periode (M2-11/13/20) | Hanya fixture layak cuti: pending menahan aktivasi; persetujuan menahan tagihan/jadwal baru; penolakan membuka alur yang sah. Majukan waktu **server fixture** melewati akhir periode, bukan jam perangkat: beranda berpindah tanpa logout, periode baru belum aktif, histori lama tetap. Backend transisi PASS; pergantian otomatis saat UI aktif belum dibuktikan end-to-end. |
+| Tenggat dan rekonsiliasi (M2-21/22/23) | Hanya fixture: penerbitan tagihan membentuk tenggat satu bulan kalender yang tidak berubah saat refresh/login; cek ujung bulan/leap year. Sebelum/tepat/sesudah batas menghasilkan status benar; tanpa pembayaran pertama menjadi auto-cuti satu kali, cicilan lanjutan tidak menyebabkan auto-cuti kedua. Pembayaran tepat waktu tetapi diverifikasi belakangan dibedakan dari pembayaran benar-benar terlambat. Rekonsiliasi hanya Yanto dan tidak membuka KRS yang sudah tutup. Variasi ini PASS SQL; bukti UI manual tambahan belum tersedia. |
+
+Provider pembayaran eksternal dan email M2 opsional tidak dikonfigurasi: tidak diperlukan pembayaran nyata atau pengiriman ke email dummy. Tidak ada target 20 SKS paksa atau presensi resmi buatan. Tarif Rp17,5 juta untuk semester 1–8/Rp10 juta semester 9+ adalah konfigurasi pengguna, bukan tarif resmi kampus yang sudah diverifikasi.
+
+Jika ada kegagalan, kirim ID kriteria, langkah sebelum error, platform, hasil aktual, dan potongan log/screenshot yang relevan; hapus password, token, OTP, dan data pribadi yang tidak perlu. Agen memperbaiki bagian terkait dan menjalankan hanya validasi kritis yang diperlukan. M2 tetap menunggu penerimaan akhir; pengecualian M1 tidak otomatis menjadi pengecualian M2.

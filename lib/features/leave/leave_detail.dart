@@ -1,5 +1,5 @@
 // Halaman pemeriksaan dan hasil. Hak akses tetap dicek repository pada tiap aksi.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
 import '../../core/app_motion.dart';

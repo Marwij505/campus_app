@@ -17,6 +17,10 @@ set local role authenticated;
 do $$ declare s jsonb; f jsonb; denied boolean:=false; begin
  assert private.profile_session_valid(), 'session fixture';
  s:=public.m2_snapshot(null);
+ assert s->'registration'->>'clock_mode'='server', 'operational clock is server';
+ assert s->'registration'->>'demo_now' is null, 'no operational frozen time';
+ assert (s->>'server_now')::timestamptz=now(), 'RPC uses actual server time';
+ assert s->>'demo'='true', 'payment demo provenance retained';
  assert s->'registration'->>'semester'='1', 'Dante semester 1';
  assert s->'registration'->>'curriculum'='2026', 'curriculum 2026';
  assert s->'krs'->>'status'='approved', 'approved KRS';
@@ -33,9 +37,13 @@ do $$ declare s jsonb; f jsonb; denied boolean:=false; begin
  assert denied, 'student cannot review staff data'; denied:=false;
  begin update public.m2_registrations set status='active'; exception when insufficient_privilege then denied:=true; end;
  assert denied, 'direct write denied';
+ denied:=false;
+ begin update public.m2_registrations set clock_mode='fixture',demo_now=now(); exception when insufficient_privilege then denied:=true; end;
+ assert denied, 'client cannot override operational clock';
 end $$;
 reset role;
-update public.m2_registrations set demo_now='2027-01-19 09:00+07'
+-- This entire probe is an isolated transaction ending in ROLLBACK.
+update public.m2_registrations set clock_mode='fixture',demo_now='2027-01-19 09:00+07'
  where user_id=current_setting('m2.test_user')::uuid;
 set local role authenticated;
 do $$ declare s jsonb; r jsonb; first jsonb; pay jsonb; begin

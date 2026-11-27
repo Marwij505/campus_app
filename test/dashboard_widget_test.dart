@@ -3,7 +3,11 @@
 // pumpWidget memasang tampilan; pumpAndSettle menyelesaikan pembaruan/animasi;
 // find mencari elemen; expect memastikan hasil sesuai; addTearDown membersihkan kondisi uji.
 
-import 'package:flutter/material.dart';
+import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -14,8 +18,77 @@ import 'package:campus_app/data/student_profile.dart';
 import 'package:campus_app/features/dashboard/dashboard_page.dart';
 import 'package:campus_app/features/dashboard/profile_panel.dart';
 
+import 'm2_academic_test.dart' show FixtureAcademicRepository;
+import 'm2_payment_countdown_test.dart' show countdownFixture;
+
 // Daftarkan persiapan bersama, pembantu, dan seluruh skenario pengujian beranda.
 void main() {
+  for (final width in [390.0, 820.0, 1280.0]) {
+    testWidgets(
+      'M2 dashboard separates identity, academic summary and countdown: $width',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 1000);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        addTearDown(tester.view.resetPhysicalSize);
+        final repo = FixtureAcademicRepository()..value = countdownFixture();
+        final boundary = GlobalKey();
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: AppTheme.data,
+            home: RepaintBoundary(
+              key: boundary,
+              child: DashboardPage(
+                student: const StudentProfile(
+                  nim: 'fixture',
+                  name: 'Mahasiswa Pengujian',
+                  faculty: 'FASILKOM',
+                  major: 'Teknik Informatika',
+                ),
+                onLogout: () {},
+                repository: repo,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          tester.getTopLeft(find.byType(ProfilePanel)).dy,
+          lessThan(tester.getTopLeft(find.text('SEMESTER BERJALAN')).dy),
+        );
+        expect(find.text('Ada 1 tagihan belum dibayar.'), findsOneWidget);
+        expect(
+          find.text('Tenggat terdekat: 24/11/2026 10:02 WIB'),
+          findsOneWidget,
+        );
+        expect(find.text('0 notifikasi belum dibaca'), findsOneWidget);
+        await Scrollable.ensureVisible(
+          tester.element(find.text('PEMBAYARAN SEMESTER')),
+          alignment: .15,
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await tester.runAsync(() async {
+          final picture =
+              await (boundary.currentContext!.findRenderObject()
+                      as RenderRepaintBoundary)
+                  .toImage();
+          final bytes = await picture.toByteData(
+            format: ui.ImageByteFormat.png,
+          );
+          final file = File(
+            'build/m2-ui-details/dashboard-${width.toInt()}.png',
+          );
+          await file.parent.create(recursive: true);
+          await file.writeAsBytes(bytes!.buffer.asUint8List());
+          picture.dispose();
+        });
+        expect(repo.actions, isEmpty);
+        expect(repo.reads, 1);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
   // Siapkan lingkungan Flutter khusus pengujian sebelum membaca aset dan membangun layar.
   TestWidgetsFlutterBinding.ensureInitialized();
   // Jalankan sekali sebelum semua tes untuk memuat font yang sama dengan aplikasi.
@@ -29,6 +102,9 @@ void main() {
     // Tunggu kedua jenis font selesai dimuat sebelum mengukur tampilan dalam tes.
     await pixel.load();
     await mono.load();
+    await (FontLoader(
+      'MaterialIcons',
+    )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
   });
 
   // Pembuat aplikasi uji: sumber data dan ukuran tulisan dapat diganti per skenario.

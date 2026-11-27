@@ -2,7 +2,7 @@
 // Email yang dipakai adalah email Auth pribadi, bukan email kampus pada biodata.
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/auth_service.dart';
@@ -195,6 +195,16 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                 loading: _loading,
                 onPressed: _requested ? _confirm : _request,
               ),
+              if (!_requested)
+                TextButton(
+                  onPressed: _loading
+                      ? null
+                      : () => showDialog<void>(
+                          context: context,
+                          builder: (_) => const _DemoResetDialog(),
+                        ),
+                  child: const Text('Mode Demo (akun pengujian)'),
+                ),
               if (_requested) ...[
                 TextButton(
                   onPressed: _loading || _remaining > 0 ? null : _request,
@@ -241,5 +251,77 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
         ),
       ),
     ),
+  );
+}
+
+// Deliberately has no AuthService/client: this simulation cannot send email,
+// issue OTPs, or mutate Auth. Real users keep the existing recovery workflow.
+class _DemoResetDialog extends StatefulWidget {
+  const _DemoResetDialog();
+  @override
+  State<_DemoResetDialog> createState() => _DemoResetDialogState();
+}
+
+class _DemoResetDialogState extends State<_DemoResetDialog> {
+  String _identity = '0221028503';
+  bool _done = false;
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('Mode Demo — Pemulihan'),
+    content: SizedBox(
+      width: 420,
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Simulasi khusus akun pengujian. Tidak mengirim email, membuat OTP, atau mengganti password Auth.',
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _identity,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Akun demo'),
+              items: const [
+                DropdownMenuItem(
+                  value: '0221028503',
+                  child: Text('Herman · 0221028503'),
+                ),
+                DropdownMenuItem(
+                  value: 'bap-demo-1',
+                  child: Text('Yanto · bap-demo-1'),
+                ),
+                DropdownMenuItem(
+                  value: '0314119001',
+                  child: Text('Andika · 0314119001'),
+                ),
+              ],
+              onChanged: _done
+                  ? null
+                  : (value) => setState(() => _identity = value!),
+            ),
+            if (_done)
+              const Padding(
+                padding: EdgeInsets.only(top: 12),
+                child: Text(
+                  'Simulasi selesai. Password login tetap sama. Untuk reset sebenarnya, hubungi administrator penguji melalui proses aman. Jangan kirim password ke chat.',
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Tutup'),
+      ),
+      if (!_done)
+        FilledButton(
+          onPressed: () => setState(() => _done = true),
+          child: const Text('Simulasikan pemulihan'),
+        ),
+    ],
   );
 }

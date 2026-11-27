@@ -6,7 +6,7 @@ import 'package:campus_app/features/chatbot/draft_language.dart';
 import 'package:campus_app/features/chatbot/draft_page.dart';
 import 'package:campus_app/features/chatbot/chat_models.dart';
 import 'package:campus_app/features/chatbot/ollama_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _Editor implements DraftEditorService {

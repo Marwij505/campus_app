@@ -1,5 +1,5 @@
 // Form kecil untuk mengganti alamat jika komputer pindah Wi-Fi atau IP berubah.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'chat_connection.dart';
 import 'chat_controller.dart';

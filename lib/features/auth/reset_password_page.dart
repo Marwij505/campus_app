@@ -1,5 +1,5 @@
 // Halaman dipakai oleh sesi pemulihan valid atau pengguna yang sedang login.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../data/password_reset_validation.dart';
 

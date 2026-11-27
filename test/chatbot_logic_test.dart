@@ -66,7 +66,7 @@ void main() {
     'Data pribadi tidak diteruskan ke model dan input kosong diabaikan',
     () async {
       final fake = _FakeChat();
-      final chat = ChatController(service: fake);
+      final chat = ChatController(legacyAssistance: true, service: fake);
       await chat.enableAi();
       await chat.send('   ');
       expect(chat.messages.length, 1);
@@ -80,7 +80,7 @@ void main() {
 
   test('Klik ganda, retry, pembatalan, dan balasan setelah logout', () async {
     final fake = _FakeChat();
-    final chat = ChatController(service: fake);
+    final chat = ChatController(legacyAssistance: true, service: fake);
     await chat.enableAi();
     final first = chat.send('Apa itu variabel?');
     await chat.send('Apa itu variabel?');
@@ -111,7 +111,7 @@ void main() {
       clientFactory: () =>
           MockClient((_) async => throw http.ClientException('offline')),
     );
-    final chat = ChatController(service: service);
+    final chat = ChatController(legacyAssistance: true, service: service);
     await chat.enableAi();
     expect(chat.mode, ChatMode.guided);
     expect(chat.error, contains('belum terhubung'));

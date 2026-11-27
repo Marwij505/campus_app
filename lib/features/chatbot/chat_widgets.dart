@@ -1,19 +1,26 @@
 // Bagian tampilan chat yang digunakan ulang: pilihan bantuan dan gelembung pesan.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 import 'chat_models.dart';
 
 class ChatHelpOptions extends StatelessWidget {
-  const ChatHelpOptions({super.key, required this.onChoose});
+  const ChatHelpOptions({
+    super.key,
+    required this.onChoose,
+    this.siakadOnly = false,
+  });
   final ValueChanged<HelpTopic>? onChoose;
+  final bool siakadOnly;
 
   @override
   Widget build(BuildContext context) => Wrap(
     spacing: 8,
     runSpacing: 8,
     children: [
-      for (final topic in HelpTopic.values)
+      for (final topic in HelpTopic.values.where(
+        (t) => !siakadOnly || t != HelpTopic.study,
+      ))
         OutlinedButton(
           onPressed: onChoose == null ? null : () => onChoose!(topic),
           style: OutlinedButton.styleFrom(

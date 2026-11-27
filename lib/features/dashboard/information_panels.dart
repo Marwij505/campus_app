@@ -2,7 +2,7 @@
 // Masing-masing menerima daftar data serta fungsi untuk menangani ketukan pengguna.
 // Komponen hanya menampilkan isi; pengambilan data dan tujuan navigasi diatur induknya.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/dashboard_models.dart';

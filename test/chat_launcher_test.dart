@@ -1,7 +1,7 @@
 import 'support/fake_auth_service.dart';
 
 // Uji akses chat di seluruh halaman serta pemisahan riwayat antarakun.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:campus_app/main.dart';
@@ -124,7 +124,7 @@ void main() {
       }
 
       await tap(tester, launcher);
-      await tap(tester, find.text('Pilihan bantuan & draf'));
+      await tap(tester, find.text('Pilihan bantuan SIAKAD'));
       await tap(tester, find.text('Buat Surat Izin'));
       expect(find.byType(LeavePage), findsOneWidget);
       await tap(tester, find.text('Buat pengajuan izin'));
@@ -152,7 +152,7 @@ void main() {
           .widgetWithText(OutlinedButton, 'Buat Surat Izin')
           .evaluate()
           .isEmpty) {
-        await tap(tester, find.text('Pilihan bantuan & draf'));
+        await tap(tester, find.text('Pilihan bantuan SIAKAD'));
       }
       await tap(tester, find.widgetWithText(OutlinedButton, 'Buat Surat Izin'));
       await tap(tester, find.text('Buat pengajuan izin'));

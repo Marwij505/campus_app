@@ -1,6 +1,6 @@
 // Satu kotak masuk dengan isi sesuai akun: milik mahasiswa, antrean BAP,
 // atau hasil final yang ditujukan ke kode dosen tersebut.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_motion.dart';
 import '../../data/student_profile.dart';
@@ -10,6 +10,8 @@ import 'leave_detail.dart';
 import 'leave_form.dart';
 import 'leave_repository.dart';
 import 'leave_widgets.dart';
+import 'permission_page.dart';
+import 'permission_repository.dart';
 
 class LeavePage extends StatefulWidget {
   const LeavePage({
@@ -17,10 +19,12 @@ class LeavePage extends StatefulWidget {
     required this.repository,
     this.chat,
     this.onLogout,
+    this.cloudRepository,
   });
   final LeaveRepository repository;
   final ChatController? chat;
   final VoidCallback? onLogout;
+  final PermissionRepository? cloudRepository;
   @override
   State<LeavePage> createState() => _LeavePageState();
 }
@@ -48,6 +52,14 @@ class _LeavePageState extends State<LeavePage> {
     builder: (context, _) {
       final user = widget.repository.session();
       if (user == null) return const SizedBox.shrink();
+      if (widget.cloudRepository != null) {
+        return PermissionPage(
+          repository: widget.cloudRepository!,
+          user: user,
+          chat: chat,
+          onLogout: widget.onLogout,
+        );
+      }
       final rows = widget.repository.inbox;
       final title = switch (user.role) {
         UserRole.student => 'Izin Online',

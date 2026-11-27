@@ -1,11 +1,12 @@
 // Biodata mengikuti satu state AuthService sehingga perubahan juga terlihat di beranda.
 // Ringkasan di kiri dan tujuh bagian di kanan mengikuti susunan referensi SIAKAD.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/auth_service.dart';
 import '../../data/biodata_fields.dart';
 import '../../shared/student_profile_avatar.dart';
+import '../../shared/pixel_widgets.dart';
 import '../auth/reset_password_page.dart';
 import '../chatbot/chat_controller.dart';
 import '../chatbot/chat_launcher.dart';
@@ -22,6 +23,15 @@ class ProfilePage extends StatefulWidget {
 }
 
 class _ProfilePageState extends State<ProfilePage> {
+  static const _sections = [
+    (0, 'Biodata', Icons.person_outline),
+    (1, 'Pendidikan', Icons.school_outlined),
+    (2, 'Keluarga', Icons.family_restroom),
+    (3, 'Pekerjaan', Icons.work_outline),
+    (4, 'Disabilitas', Icons.accessible),
+    (5, 'Riwayat Keuangan', Icons.receipt_long_outlined),
+    (6, 'Berkas', Icons.folder_outlined),
+  ];
   int _section = 0;
   bool _dirty = false;
   final _scroll = ScrollController();
@@ -76,21 +86,15 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   int _reload = 0;
-  Widget _card(Widget child) => Container(
-    padding: const EdgeInsets.all(20),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x120B355F),
-          blurRadius: 18,
-          offset: Offset(0, 6),
-        ),
-      ],
-    ),
-    child: Material(color: Colors.transparent, child: child),
-  );
+  Widget _card(Widget child) => PixelPanel(child: child);
+
+  Future<void> _selectSection(int section) async {
+    if (_section == section || !await _canLeave() || !mounted) return;
+    setState(() {
+      _section = section;
+      _dirty = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -99,18 +103,17 @@ class _ProfilePageState extends State<ProfilePage> {
       final p = widget.service.currentUser;
       if (p == null) return const SizedBox.shrink();
       final repository = widget.service.profiles?.biodata;
+      final compact =
+          MediaQuery.sizeOf(context).width < 1032 ||
+          MediaQuery.textScalerOf(context).scale(1) >= 1.5;
       final identity = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Container(
-            padding: const EdgeInsets.all(22),
+            padding: AppTheme.pagePadding,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              gradient: const LinearGradient(
-                colors: [Color(0xFF1662BE), Color(0xFF12459C)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              border: Border.all(color: AppTheme.ink, width: 3),
+              gradient: AppTheme.identityGradient,
             ),
             child: Column(
               children: [
@@ -120,7 +123,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     StudentProfileAvatar(
                       variant: p.avatarVariant,
                       photo: p.avatarBytes,
-                      size: 148,
+                      size: compact ? 64 : 96,
                     ),
                     Positioned(
                       right: -10,
@@ -142,12 +145,18 @@ class _ProfilePageState extends State<ProfilePage> {
                   p.name ?? 'Mahasiswa',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 19,
+                    fontSize: 14,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
                 ),
                 Text(p.nim, style: const TextStyle(color: Colors.white)),
+                const SizedBox(height: 8),
+                Text(
+                  '${p.major ?? 'Program studi: —'} · ${p.faculty ?? 'Fakultas: —'}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white, fontSize: 12),
+                ),
                 const SizedBox(height: 10),
                 Text(
                   p.status ?? 'Status akademik belum tersedia',
@@ -155,113 +164,128 @@ class _ProfilePageState extends State<ProfilePage> {
                   style: const TextStyle(color: Colors.white, fontSize: 11),
                 ),
                 const SizedBox(height: 16),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .13),
-                    borderRadius: BorderRadius.circular(12),
+                ExpansionTile(
+                  key: ValueKey('profile-academic-$compact'),
+                  initiallyExpanded: !compact,
+                  tilePadding: EdgeInsets.zero,
+                  iconColor: Colors.white,
+                  collapsedIconColor: Colors.white,
+                  shape: const Border(),
+                  collapsedShape: const Border(),
+                  title: const Text(
+                    'Informasi akademik',
+                    style: TextStyle(color: Colors.white, fontSize: 12),
                   ),
-                  child: Column(
-                    children: [
-                      for (final item in <(String, Object?)>[
-                        ('Prodi', p.major),
-                        ('Fakultas', p.faculty),
-                        (
-                          'Dosen wali',
-                          p.advisor == null
-                              ? null
-                              : '${p.advisor}${p.advisorCode == null ? '' : ' (${p.advisorCode})'}',
-                        ),
-                        ('Periode daftar', p.enrollmentPeriod),
-                        ('Basis', p.studyBasis),
-                        ('Gelombang', p.admissionWave),
-                        ('Status masuk', p.admissionStatus),
-                        ('Semester', p.semester),
-                        ('IPK', p.gpa),
-                        ('SKS lulus', p.passedCredits),
-                      ])
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 7),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Expanded(
-                                flex: 2,
-                                child: Text(
-                                  item.$1,
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 11,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .13),
+                        borderRadius: BorderRadius.zero,
+                      ),
+                      child: Column(
+                        children: [
+                          for (final item in <(String, Object?)>[
+                            ('Prodi', p.major),
+                            ('Fakultas', p.faculty),
+                            (
+                              'Dosen wali',
+                              p.advisor == null
+                                  ? null
+                                  : '${p.advisor}${p.advisorCode == null ? '' : ' (${p.advisorCode})'}',
+                            ),
+                            ('Periode daftar', p.enrollmentPeriod),
+                            ('Basis', p.studyBasis),
+                            ('Gelombang', p.admissionWave),
+                            ('Status masuk', p.admissionStatus),
+                            ('Semester', p.semester),
+                            ('IPK', p.gpa),
+                            ('SKS lulus', p.passedCredits),
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 7),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Expanded(
+                                    flex: 2,
+                                    child: Text(
+                                      item.$1,
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 11,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                flex: 3,
-                                child: Text(
-                                  item.$2?.toString() ?? '—',
-                                  textAlign: TextAlign.right,
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.bold,
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    flex: 3,
+                                    child: Text(
+                                      item.$2?.toString() ?? '—',
+                                      textAlign: TextAlign.right,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 11,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
           _card(
-            Column(
-              children: [
-                for (final item in [
-                  (0, 'Biodata', Icons.person_outline),
-                  (1, 'Pendidikan', Icons.school_outlined),
-                  (2, 'Keluarga', Icons.family_restroom),
-                  (3, 'Pekerjaan', Icons.work_outline),
-                  (4, 'Disabilitas', Icons.accessible),
-                  (5, 'Riwayat Keuangan', Icons.receipt_long_outlined),
-                  (6, 'Berkas', Icons.folder_outlined),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 10,
+            compact
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        'Bagian: ${_sections[_section].$2}',
+                        style: AppTheme.sectionTitle,
                       ),
-                      leading: Icon(item.$3, size: 22),
-                      title: Text(
-                        item.$2,
-                        style: const TextStyle(fontSize: 13),
+                      const SizedBox(height: 8),
+                      CampusSectionNavigation(
+                        items: [
+                          for (final item in _sections)
+                            ('${item.$1}', item.$2, item.$3),
+                        ],
+                        selected: '$_section',
+                        onSelected: (section) =>
+                            _selectSection(int.parse(section)),
                       ),
-                      selected: _section == item.$1,
-                      selectedColor: Colors.white,
-                      selectedTileColor: const Color(0xFF155BC0),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      onTap: () async {
-                        if (_section == item.$1 ||
-                            !await _canLeave() ||
-                            !mounted) {
-                          return;
-                        }
-                        setState(() {
-                          _section = item.$1;
-                          _dirty = false;
-                        });
-                      },
-                    ),
+                    ],
+                  )
+                : Column(
+                    children: [
+                      for (final item in _sections)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                            ),
+                            leading: Icon(item.$3, size: 22),
+                            title: Text(
+                              item.$2,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            selected: _section == item.$1,
+                            selectedColor: Colors.white,
+                            selectedTileColor: AppTheme.blue,
+                            shape: AppTheme.controlShape,
+                            onTap: () => _selectSection(item.$1),
+                          ),
+                        ),
+                    ],
                   ),
-              ],
-            ),
           ),
           const SizedBox(height: 12),
           Text(
@@ -293,31 +317,34 @@ class _ProfilePageState extends State<ProfilePage> {
         ],
       );
       final content = _card(
-        repository == null
-            ? const Text(
-                'Biodata memerlukan sesi Supabase. Silakan masuk dengan akun mahasiswa.',
-              )
-            : _section < 5
-            ? BiodataForm(
-                key: ValueKey('$_section-$_reload'),
-                section: biodataSections[_section],
-                repository: repository,
-                student: p,
-                onSaved: _refresh,
-                onDirty: (v) => setState(() => _dirty = v),
-              )
-            : ProfileRecords(
-                key: ValueKey(_section),
-                repository: repository,
-                documents: _section == 6,
-                chat: widget.chat,
-              ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(_sections[_section].$2, style: AppTheme.sectionTitle),
+            const SizedBox(height: 12),
+            repository == null
+                ? const Text(
+                    'Biodata memerlukan sesi Supabase. Silakan masuk dengan akun mahasiswa.',
+                  )
+                : _section < 5
+                ? BiodataForm(
+                    key: ValueKey('$_section-$_reload'),
+                    section: biodataSections[_section],
+                    repository: repository,
+                    student: p,
+                    onSaved: _refresh,
+                    onDirty: (v) => setState(() => _dirty = v),
+                  )
+                : ProfileRecords(
+                    key: ValueKey(_section),
+                    repository: repository,
+                    documents: _section == 6,
+                    chat: widget.chat,
+                  ),
+          ],
+        ),
       );
-      // Tema lokal: struktur referensi tanpa mengubah halaman SIAKAD lainnya.
-      final border = OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: const BorderSide(color: Color(0xFFCAD7E5)),
-      );
+      // Struktur informasi referensi memakai tema dan panel bersama aplikasi.
       return PopScope(
         canPop: !_dirty,
         onPopInvokedWithResult: (didPop, result) async {
@@ -325,67 +352,52 @@ class _ProfilePageState extends State<ProfilePage> {
           setState(() => _dirty = false);
           if (context.mounted) Navigator.pop(context);
         },
-        child: Theme(
-          data: Theme.of(context).copyWith(
-            inputDecorationTheme: InputDecorationTheme(
-              filled: true,
-              fillColor: Colors.white,
-              isDense: true,
-              border: border,
-              enabledBorder: border,
-              focusedBorder: border.copyWith(
-                borderSide: const BorderSide(
-                  color: Color(0xFF155BC0),
-                  width: 2,
-                ),
-              ),
-              errorBorder: border.copyWith(
-                borderSide: const BorderSide(color: Colors.red),
-              ),
-              contentPadding: const EdgeInsets.all(12),
-              errorMaxLines: 3,
+        child: Scaffold(
+          appBar: AppBar(
+            toolbarHeight: MediaQuery.textScalerOf(context)
+                .scale(40)
+                .clamp(56, 96)
+                .toDouble(),
+            title: const Text(
+              'Biodata mahasiswa',
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          child: Scaffold(
-            appBar: AppBar(
-              title: const Text('Biodata mahasiswa'),
-              backgroundColor: AppTheme.red,
-              foregroundColor: Colors.white,
-            ),
-            floatingActionButton: widget.chat == null
-                ? null
-                : ChatLauncher(controller: widget.chat!),
-            backgroundColor: const Color(0xFFF0F3F7),
-            body: SafeArea(
-              child: SingleChildScrollView(
-                controller: _scroll,
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 100),
-                child: Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 1560),
-                    child: LayoutBuilder(
-                      builder: (context, bounds) {
-                        if (bounds.maxWidth >= 1000 &&
-                            MediaQuery.textScalerOf(context).scale(1) < 1.5) {
-                          return Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              SizedBox(width: 340, child: identity),
-                              const SizedBox(width: 24),
-                              Expanded(child: content),
-                            ],
-                          );
-                        }
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
+          floatingActionButton: widget.chat == null
+              ? null
+              : ChatLauncher(controller: widget.chat!),
+          body: CampusPageBody(
+            child: SingleChildScrollView(
+              controller: _scroll,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppTheme.contentWidth,
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, bounds) {
+                      if (bounds.maxWidth >= 1000 &&
+                          MediaQuery.textScalerOf(context).scale(1) < 1.5) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            identity,
-                            const SizedBox(height: 20),
-                            content,
+                            SizedBox(width: 300, child: identity),
+                            const SizedBox(width: 24),
+                            Expanded(child: content),
                           ],
                         );
-                      },
-                    ),
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          identity,
+                          const SizedBox(height: 20),
+                          content,
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),

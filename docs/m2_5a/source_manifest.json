@@ -1,0 +1,286 @@
+{
+  "zip_sha256": "0f9c345e408d501bd03215e5cdc7a4d043b3c51af46ab041a3850259cc355209",
+  "entries": [
+    {
+      "file": "Screenshot (1205).png",
+      "bytes": 559091,
+      "sha256": "02077183f65480d406d62495724cff715f48b95e62ccb6eeae0a941d293f6231"
+    },
+    {
+      "file": "Screenshot (1204).png",
+      "bytes": 609691,
+      "sha256": "83cfd1d7219c2d74a786a60e32c0cae777a5c4a755a56bd31cbf7e6cf8931928"
+    },
+    {
+      "file": "Screenshot (1203).png",
+      "bytes": 548010,
+      "sha256": "93fe8a8608f95ca1814952a92822d2155b6d201b261b5e343511ee7477ded603"
+    },
+    {
+      "file": "Screenshot (1202).png",
+      "bytes": 305690,
+      "sha256": "a2ecba02170411c908ad68fdf3d06f6d7b24b63a2247a4c73443b6b46ba03d61"
+    },
+    {
+      "file": "Screenshot (1201).png",
+      "bytes": 566567,
+      "sha256": "8e491c1c2f2d37480f51c3a325d0af6589939cd22b66b8b489fc78ab621cc6fa"
+    },
+    {
+      "file": "Screenshot (1200).png",
+      "bytes": 375517,
+      "sha256": "72599b91ce3f9bfefdd6c611edcb1d412c5b6721b77d4a3482ae4710fb1e0d2d"
+    },
+    {
+      "file": "Screenshot (1199).png",
+      "bytes": 585732,
+      "sha256": "07e45c495d960e19cfcd79b79f7645f834d870f8d6347f0774276aa9437b39c7"
+    },
+    {
+      "file": "Screenshot (1198).png",
+      "bytes": 330503,
+      "sha256": "11980e5ccc5b1c2d192b6988cdc95cdd319ac7be14e55ecba5f1887282eb4032"
+    },
+    {
+      "file": "Screenshot (1197).png",
+      "bytes": 617396,
+      "sha256": "4e067b2895fffb7061be6579d2b502037c972036d11fd7ce039de78dc57a3a88"
+    },
+    {
+      "file": "Screenshot (1196).png",
+      "bytes": 384833,
+      "sha256": "00d3c700e17a4cedfe94202718dedf50241af1fec717392adb439b8847c3126c"
+    },
+    {
+      "file": "Screenshot (1195).png",
+      "bytes": 608452,
+      "sha256": "18c4868f767b58a2be630978285dd2af9265b6345b3db10bd9054532dd89f838"
+    },
+    {
+      "file": "Screenshot (1194).png",
+      "bytes": 569596,
+      "sha256": "dd1d6700b8fbdfc73cab97d521c13ef769063527f956fec3b5e0587ab4fd4c6e"
+    },
+    {
+      "file": "Screenshot (1193).png",
+      "bytes": 593789,
+      "sha256": "8cbb9b0be41b78fe7d83164fdbc3f31b9cfa1df2e18cced090491fe0d2db2e24"
+    },
+    {
+      "file": "Screenshot (1192).png",
+      "bytes": 370199,
+      "sha256": "b3f572ce6824651d5ff91809cc41ea548f17b8d7a13d8a4a95c84e4deb541bb7"
+    },
+    {
+      "file": "Screenshot (1191).png",
+      "bytes": 569504,
+      "sha256": "f17bf8ddb24c1e506290d25a32c45ae36ebf4650e32ba0def0c0db732c7d1cad"
+    },
+    {
+      "file": "Screenshot (1211).png",
+      "bytes": 466772,
+      "sha256": "43829b6ed07e1f94013aa18f0bedb02e493fac1a3c6d2173b67ceffa754d86ff"
+    },
+    {
+      "file": "Screenshot (1210).png",
+      "bytes": 587186,
+      "sha256": "48fe2184ae266f8c41635f19262c15fe50ef6ae160650b4dc2e0d0abaa248a14"
+    },
+    {
+      "file": "Screenshot (1209).png",
+      "bytes": 482074,
+      "sha256": "a38ef48442917d1b0ee3e87177d9292060887e7dbb7bf877bf43eaac8ebbc055"
+    },
+    {
+      "file": "Screenshot (1208).png",
+      "bytes": 374048,
+      "sha256": "9c9387ff326d29910f4a84325001fef6faf0cbc881bd83debedd516ad72871b6"
+    },
+    {
+      "file": "Screenshot (1207).png",
+      "bytes": 481670,
+      "sha256": "cc7965b6de3196b57515b1f7bc6091274ec22e0e55de205586e33d655a317337"
+    },
+    {
+      "file": "Screenshot (1206).png",
+      "bytes": 499122,
+      "sha256": "d8e1f54f27571729e9ce6cc287c06de04f71592b939b2b0da19ba0a9e8aef38e"
+    },
+    {
+      "file": "Ekivalensi 2022.pdf",
+      "bytes": 2854313,
+      "sha256": "4df867b6c7e5710aea3442b00155e551deec89d8daeb5ae4f82bcd3ecccfe89f",
+      "pages": 11,
+      "text_chars": 5642,
+      "tables": 19
+    },
+    {
+      "file": "Kurikulum 2022 - Teknik Informatika.pdf",
+      "bytes": 2536810,
+      "sha256": "2e62c97c8e61aa8aab121f5fadef9f17b9971ab0d13d2fef41884102959a1a1a",
+      "pages": 8,
+      "text_chars": 6139,
+      "tables": 8
+    },
+    {
+      "file": "Screenshot (1212).png",
+      "bytes": 611788,
+      "sha256": "8cb203dd5292653d4cbb6e1213081ead5f610662b8a29264a44ec66ad4496d1e"
+    },
+    {
+      "file": "Screenshot (1213).png",
+      "bytes": 323069,
+      "sha256": "afc601bceb831ca426f19336d92d0a8189696852002265f49f0bd02f2bd488f7"
+    },
+    {
+      "file": "Screenshot (1214).png",
+      "bytes": 317828,
+      "sha256": "36d93b85976590af117148523a595ff774b909771612326a36e0918d2a12a1b8"
+    },
+    {
+      "file": "Screenshot (1215).png",
+      "bytes": 625846,
+      "sha256": "f43f22a42c7e783af78044253706dc15ef464847e4df06214efb56a136405384"
+    },
+    {
+      "file": "Screenshot (1348).png",
+      "bytes": 614014,
+      "sha256": "f90bd0d5db8f5789352d0557da3a20bdcc4c5d7d189639cfe73e2b460d5eed8a"
+    },
+    {
+      "file": "Screenshot (1349).png",
+      "bytes": 612394,
+      "sha256": "e2d49c5e52b465cee47c4c812f7b92debc06457beb1e870bcaa0c217a27faebd"
+    },
+    {
+      "file": "Screenshot (1350).png",
+      "bytes": 604877,
+      "sha256": "5363da1b4c30e7de2893940ed10415465e5edd9dac9be211e8d75cc31faaf627"
+    },
+    {
+      "file": "Screenshot (1351).png",
+      "bytes": 381609,
+      "sha256": "e95b10ae7da7c2e2cef16d35a7f46fffc085a5e1443569b36ff0c06be9ec0a96"
+    },
+    {
+      "file": "Screenshot (1353).png",
+      "bytes": 513070,
+      "sha256": "b44582be2761131fe6c15cee5685f167cafdbda2a8b00ddbcc2ae727ea9d5e0c"
+    },
+    {
+      "file": "Screenshot (1354).png",
+      "bytes": 496757,
+      "sha256": "b8df6f896bb0a8ac467544c374586db2e2b096fbb8640a88e7b11ffc4db833c9"
+    },
+    {
+      "file": "Screenshot (1355).png",
+      "bytes": 394726,
+      "sha256": "f9677135c0bfbd081a48a2d76fca0e052aff6551723fcf1863b1574e4024bbcb"
+    },
+    {
+      "file": "Screenshot (1356).png",
+      "bytes": 398385,
+      "sha256": "01a7804a84efea5277097f55a28bbfe0e88d4b751bc02221649a9d33904d7c7f"
+    },
+    {
+      "file": "Screenshot (1357).png",
+      "bytes": 394882,
+      "sha256": "560d61fd58bc2a4d864de5c3a08cb8094379e9284fab3b876d8e97f6ea7506ef"
+    },
+    {
+      "file": "Screenshot (1358).png",
+      "bytes": 394893,
+      "sha256": "8fe1e75e8c9f8e794d227c9fc673b79cec53e1bc189bea5866ff620d5ebc3ae7"
+    },
+    {
+      "file": "Screenshot (1359).png",
+      "bytes": 400987,
+      "sha256": "4692705b7660da335aa748a320ce999dcecee534fe429a3826c82a4b938ed963"
+    },
+    {
+      "file": "Screenshot (1360).png",
+      "bytes": 350897,
+      "sha256": "0db5de40dd5315bafbe32c5dfa045e3a55f8447fc550217684863606433df687"
+    },
+    {
+      "file": "Screenshot (1361).png",
+      "bytes": 551044,
+      "sha256": "30ee1a193bc59e73b3e009db1cdd5f4dd790a9e418cc744f02c7a5421ee56798"
+    },
+    {
+      "file": "Screenshot (1362).png",
+      "bytes": 575688,
+      "sha256": "72c64c301e59b6906b815d36874d676aab4e3571198b2086d1c25fbf7177934d"
+    },
+    {
+      "file": "Screenshot (1363).png",
+      "bytes": 575770,
+      "sha256": "c6bb988b675af5363c19c41357a2be0a5486b693f78fcd91c4ec519be959f380"
+    },
+    {
+      "file": "Screenshot (1364).png",
+      "bytes": 393643,
+      "sha256": "68a09cdbaeac12d140432b762773030ceee5e1f16207201a1853c7b4b70c33a9"
+    },
+    {
+      "file": "Screenshot (1365).png",
+      "bytes": 288702,
+      "sha256": "c6420a19717712882bf0adb688083963c9e30f7965b238bedd8b54b276c53568"
+    },
+    {
+      "file": "Screenshot (1366).png",
+      "bytes": 1115625,
+      "sha256": "81ba89c61b68bd287209edbc4f98a1b4b0ce6601584748d3300aee78dce1304b"
+    },
+    {
+      "file": "Ekivalensi dan Kurikulum 2012.pdf",
+      "bytes": 3291871,
+      "sha256": "38069711834dac1771ce979eed14f1b9e40ed6b689488d2a6a769107af994bab",
+      "pages": 24,
+      "text_chars": 13761,
+      "tables": 30
+    },
+    {
+      "file": "Ekivalensi dan Kurikulum 2017.pdf",
+      "bytes": 2806730,
+      "sha256": "cad8845ebb841afbc2f395724de65e268c4bd21d2c20d5a8b7ce3b57fbdd3a8d",
+      "pages": 11,
+      "text_chars": 5188,
+      "tables": 19
+    },
+    {
+      "file": "Ekivalensi dan Kurikulum 2019.pdf",
+      "bytes": 2870907,
+      "sha256": "e848b87f1e05bb7970b9e3daa32600aedc18ddfa09ebcd5b8fbc91ebe8b850b1",
+      "pages": 12,
+      "text_chars": 6322,
+      "tables": 20
+    },
+    {
+      "file": "Ekivalensi dan Kurikulum 2022.pdf",
+      "bytes": 2854317,
+      "sha256": "a776edaf11f27def91e030f4d690c4005986a568e9a066a4a8b383dceab89ac6",
+      "pages": 11,
+      "text_chars": 5653,
+      "tables": 19
+    },
+    {
+      "file": "Screenshot (1407).png",
+      "bytes": 591415,
+      "sha256": "4137315224d271fe54eb40b165b2d0c6e4f5fe60e16c9c0ce25c24a08b046515"
+    },
+    {
+      "file": "Screenshot (1408).png",
+      "bytes": 590600,
+      "sha256": "40e6cf307d85e64c7ea3fe6651a4681c08f98227c0bff16be841b662be05592a"
+    }
+  ],
+  "pdf_ids": {
+    "Ekivalensi 2022.pdf": "P1",
+    "Kurikulum 2022 - Teknik Informatika.pdf": "P2",
+    "Ekivalensi dan Kurikulum 2012.pdf": "P3",
+    "Ekivalensi dan Kurikulum 2017.pdf": "P4",
+    "Ekivalensi dan Kurikulum 2019.pdf": "P5",
+    "Ekivalensi dan Kurikulum 2022.pdf": "P6"
+  }
+}

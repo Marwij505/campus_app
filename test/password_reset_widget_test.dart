@@ -1,7 +1,7 @@
 // Uji perjalanan pemulihan tanpa mengirim email atau mengganti akun sungguhan.
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:campus_app/data/auth_service.dart';
 import 'package:campus_app/features/auth/forgot_password_page.dart';
@@ -58,6 +58,28 @@ Future<void> request(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('Mode Demo tidak memanggil pemulihan Auth atau email', (
+    tester,
+  ) async {
+    final service = ResetService();
+    await open(tester, service);
+    final demo = find.text('Mode Demo (akun pengujian)');
+    await tester.ensureVisible(demo);
+    await tester.tap(demo);
+    await tester.pumpAndSettle();
+    expect(find.text('Mode Demo — Pemulihan'), findsOneWidget);
+    await tester.tap(find.text('Simulasikan pemulihan'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Password login tetap sama'), findsOneWidget);
+    expect(service.requests, 0);
+    expect(service.confirmations, 0);
+    expect(service.hasSession, isFalse);
+    await tester.tap(find.text('Tutup'));
+    await tester.pumpAndSettle();
+    await request(tester);
+    expect(service.requests, 1);
+    await tester.pumpWidget(const SizedBox());
+  });
   testWidgets(
     'OTP: validasi, konfirmasi password, berhasil tanpa login otomatis',
     (tester) async {

@@ -6,7 +6,7 @@ import 'package:campus_app/features/academic/academic_page.dart';
 import 'package:campus_app/features/academic/academic_repository.dart';
 import 'package:campus_app/features/dashboard/dashboard_page.dart';
 import 'package:campus_app/data/student_profile.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -159,6 +159,34 @@ void main() {
     expect((await repo.load('ignored')).classes, isEmpty);
   });
 
+  test('Server time and demo provenance are independent; legacy clocks stay labelled', () {
+    final value = fixture();
+    final registration = Map<String, dynamic>.from(
+      value['registration'] as Map,
+    );
+    value['registration'] = registration;
+    registration['clock_mode'] = 'server';
+    value['server_now'] = '2026-11-22T17:00:00Z';
+    final s = AcademicSnapshot(value);
+    expect(s.demo, isTrue);
+    expect(s.simulatedClock, isFalse);
+    expect(s.clockLabel, 'Waktu server');
+    expect(academicTime(s.now), '23/11/2026 00:00 WIB');
+    expect(s.now, DateTime.utc(2026, 11, 22, 17));
+    expect(s.canEditKrs, isFalse);
+    registration['clock_mode'] = 'fixture';
+    registration['demo_now'] = '2026-11-15T12:00:00+07:00';
+    expect(s.clockLabel, 'Waktu simulasi');
+    registration.remove('clock_mode');
+    expect(
+      s.simulatedClock,
+      isTrue,
+      reason: 'Do not label pre-migration cloud as live',
+    );
+    registration['demo_now'] = null;
+    expect(s.simulatedClock, isFalse);
+  });
+
   test('iCalendar stable UID, UTC, escaping, CRLF and UTF8 folding', () {
     final start = DateTime.parse('2026-12-31T23:30:00+07:00');
     final e = AcademicCalendarEvent(
@@ -244,7 +272,7 @@ void main() {
     expect(find.text('Tidak ada kelas hari ini'), findsOneWidget);
     await tester.tap(find.byTooltip('Notifikasi'));
     await tester.pumpAndSettle();
-    expect(find.text('Akademik & Keuangan'), findsOneWidget);
+    expect(find.text('Notifikasi'), findsOneWidget);
     final reads = repo.reads;
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
     await tester.pumpAndSettle();
@@ -297,7 +325,7 @@ void main() {
       expect(calls.single.method, 'insert');
       expect(
         (calls.single.arguments as Map).keys,
-        unorderedEquals(['title', 'start', 'end', 'allDay']),
+        unorderedEquals(['title', 'start', 'end', 'allDay', 'description']),
       );
     },
     skip: kIsWeb,
@@ -312,6 +340,18 @@ void main() {
           home: AcademicPage(repository: repo, initialTab: 'Jadwal Kuliah'),
         ),
       );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Kalender'));
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Kalender'));
+      await tester.pumpAndSettle();
+      final day = find.byKey(
+        ValueKey(
+          'calendar-day-${DateTime.utc(2026, 11, 16).toIso8601String()}',
+        ),
+      );
+      await tester.ensureVisible(day);
+      await tester.pumpAndSettle();
+      await tester.tap(day);
       await tester.pumpAndSettle();
       (repo.value['events'] as List).single['revision'] = 2;
       await tester.ensureVisible(find.text('Tambah ke Kalender'));

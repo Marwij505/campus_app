@@ -5,7 +5,7 @@ import 'package:campus_app/features/chatbot/chat_models.dart';
 import 'package:campus_app/features/chatbot/chat_page.dart';
 import 'package:campus_app/features/chatbot/chat_policy.dart';
 import 'package:campus_app/features/chatbot/ollama_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -240,7 +240,7 @@ void main() {
     () async {
       for (final ai in [false, true]) {
         final service = _StudentService();
-        final chat = ChatController(service: service);
+        final chat = ChatController(legacyAssistance: true, service: service);
         if (ai) await chat.enableAi();
         await chat.send('ipk?');
         expect(chat.messages.last.choices, hasLength(2));
@@ -268,7 +268,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
     final service = _StudentService();
-    final chat = ChatController(service: service);
+    final chat = ChatController(legacyAssistance: true, service: service);
     await tester.pumpWidget(MaterialApp(home: ChatPage(controller: chat)));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'ipk?');

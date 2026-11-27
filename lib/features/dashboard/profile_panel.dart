@@ -3,7 +3,7 @@
 // Tanda ?? memilih teks pengganti saat data null; tanda ?. menjalankan format
 // hanya jika nilai tersedia, sehingga data yang hilang tidak dianggap nol.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 import '../../data/student_profile.dart';
@@ -29,12 +29,10 @@ class ProfilePanel extends StatelessWidget {
   @override
   // build menyusun tampilan ketika Flutter memintanya.
   Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(20),
+    padding: AppTheme.pagePadding,
     decoration: BoxDecoration(
       // Campurkan dua warna biru sebagai latar, lalu beri bingkai dan bayangan pixel.
-      gradient: const LinearGradient(
-        colors: [Color(0xFF123C80), Color(0xFF166AB1)],
-      ),
+      gradient: AppTheme.identityGradient,
       border: Border.all(color: AppTheme.ink, width: 3),
       boxShadow: const [
         BoxShadow(color: Color(0xFFB9C3C4), offset: Offset(4, 4)),
@@ -70,7 +68,9 @@ class ProfilePanel extends StatelessWidget {
                       Text(
                         // Gunakan judul umum ketika nama asli belum diterima.
                         student.name ?? 'Profil mahasiswa',
-                        style: AppTheme.pixel(10, color: Colors.white),
+                        style: AppTheme.sectionTitle.copyWith(
+                          color: Colors.white,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       Text(
@@ -123,7 +123,7 @@ class ProfilePanel extends StatelessWidget {
         );
         // Tiga kartu ringkas: IPK kumulatif, IPS terakhir, dan total SKS lulus.
         final stats = ResponsiveCards(
-          minWidth: 92,
+          minWidth: 120,
           maximum: 3,
           children: [
             _stat('IPK', student.gpa?.toStringAsFixed(2), 'kumulatif'),
@@ -158,7 +158,7 @@ class ProfilePanel extends StatelessWidget {
 
   // Buat satu kotak angka dengan judul dan keterangan; data hilang ditampilkan sebagai —.
   Widget _stat(String label, String? value, String caption) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: .12),
       border: Border.all(color: Colors.white.withValues(alpha: .24)),
@@ -168,15 +168,22 @@ class ProfilePanel extends StatelessWidget {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xFFCFE4FB), fontSize: 9),
+          style: const TextStyle(color: Color(0xFFCFE4FB), fontSize: 11),
         ),
         const SizedBox(height: 10),
-        Text(value ?? '—', style: AppTheme.pixel(17, color: Colors.white)),
+        Text(
+          value ?? '—',
+          style: const TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
         const SizedBox(height: 6),
         Text(
           caption,
           textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xFFCFE4FB), fontSize: 9),
+          style: const TextStyle(color: Color(0xFFCFE4FB), fontSize: 11),
         ),
       ],
     ),

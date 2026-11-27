@@ -3,7 +3,7 @@
 // Ilustrasi ini disusun dari kotak dan bidang miring pada kanvas; bukan foto.
 // Koordinat x bertambah ke kanan, y bertambah ke bawah, dan warna diatur lewat Paint.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/retro_theme.dart';
 

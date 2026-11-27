@@ -24,9 +24,9 @@ do $$ declare u uuid; begin
  insert into public.profiles(id,full_name,role,is_enabled,verification_status)
  values(u,'Yanto','bap',true,'unverified') on conflict do nothing;
  insert into private.m2_staff_identities(user_id,login_id,email_delivery_enabled)
- values(u,'112233',false) on conflict(user_id) do update set email_delivery_enabled=false
+ values(u,'bap-demo-1',false) on conflict(user_id) do update set email_delivery_enabled=false
  where m2_staff_identities.login_id=excluded.login_id;
- if not exists(select 1 from private.m2_staff_identities where user_id=u and login_id='112233' and not email_delivery_enabled) then raise exception 'Identity conflict'; end if;
+ if not exists(select 1 from private.m2_staff_identities where user_id=u and login_id='bap-demo-1' and not email_delivery_enabled) then raise exception 'Identity conflict'; end if;
  if exists(select 1 from private.m2_staff where user_id=u and permission not in ('finance','reconcile')) then raise exception 'Unexpected staff permissions'; end if;
  insert into private.m2_staff(user_id,permission) values(u,'finance'),(u,'reconcile') on conflict do nothing;
 end $$;

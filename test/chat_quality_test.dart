@@ -10,7 +10,7 @@ import 'package:campus_app/features/chatbot/draft_language.dart';
 import 'package:campus_app/features/chatbot/ollama_service.dart';
 import 'package:campus_app/features/chatbot/chat_page.dart';
 import 'package:campus_app/features/chatbot/draft_page.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -41,7 +41,7 @@ void main() {
     'Sumber belum terhubung tidak disamakan dengan kosong atau angka nol',
     () async {
       final fake = _QualityService();
-      final chat = ChatController(service: fake);
+      final chat = ChatController(legacyAssistance: true, service: fake);
       await chat.enableAi();
       for (final question in [
         'Berapa IPK saya?',
@@ -64,7 +64,7 @@ void main() {
     'Konsep akademik diteruskan ke tutor; topik baru tidak membawa data lama',
     () async {
       final fake = _QualityService();
-      final chat = ChatController(service: fake);
+      final chat = ChatController(legacyAssistance: true, service: fake);
       await chat.enableAi();
       await chat.send('Apa itu KRS?');
       expect(fake.requests, isEmpty);
@@ -86,7 +86,7 @@ void main() {
     'Lanjutan pertanyaan personal tetap memakai batas sumber, bukan model',
     () async {
       final fake = _QualityService();
-      final chat = ChatController(service: fake);
+      final chat = ChatController(legacyAssistance: true, service: fake);
       await chat.enableAi();
       await chat.send('Berapa IPK saya?');
       await chat.send('Jelaskan lagi');
@@ -97,7 +97,7 @@ void main() {
   );
 
   test('Glosarium umum dapat dipakai tanpa Ollama', () async {
-    final chat = ChatController(service: _QualityService());
+    final chat = ChatController(legacyAssistance: true, service: _QualityService());
     await chat.send('Apa itu KRS?');
     expect(chat.messages.last.text, contains('Kartu Rencana Studi'));
     expect(chat.messages.last.text, contains('penjelasan umum'));
@@ -186,7 +186,7 @@ void main() {
           ),
         ),
       );
-      final chat = ChatController(service: service);
+      final chat = ChatController(legacyAssistance: true, service: service);
       await chat.enableAi();
       await chat.send('Apa itu variabel?');
       expect(chat.canRetry, isTrue);
@@ -237,7 +237,7 @@ void main() {
   testWidgets(
     'Respons sumber belum tersedia menawarkan tombol draf yang berfungsi',
     (tester) async {
-      final chat = ChatController(service: _QualityService());
+      final chat = ChatController(legacyAssistance: true, service: _QualityService());
       await tester.pumpWidget(MaterialApp(home: ChatPage(controller: chat)));
       await tester.pumpAndSettle();
       await tester.enterText(

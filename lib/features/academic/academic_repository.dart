@@ -28,6 +28,12 @@ class AcademicSnapshot {
   Json get krs => Map<String, dynamic>.from(data['krs'] as Map? ?? {});
   String? get periodId => period['id'] as String?;
   bool get demo => data['demo'] == true;
+  // Legacy snapshots remain labelled accurately until the cloud migration runs.
+  bool get simulatedClock =>
+      demo &&
+      registration['demo_now'] != null &&
+      registration['clock_mode'] != 'server';
+  String get clockLabel => simulatedClock ? 'Waktu simulasi' : 'Waktu server';
   DateTime get now => DateTime.parse(data['server_now'] as String).toUtc();
   String get stage =>
       data['stage'] as String? ??
@@ -146,6 +152,12 @@ class SupabaseAcademicRepository extends AcademicRepository {
       throw const AcademicException('Data akademik gagal dimuat. Coba lagi.');
     }
   }
+
+  /// Katalog lintas tahun bersifat referensi; tidak memodifikasi data KRS.
+  Future<Json> referenceCatalog(int year) => _rpc('m2_reference_catalog', {
+    'p_year': year,
+    'p_program': 'Teknik Informatika',
+  });
 
   @override
   Future<AcademicSnapshot> snapshot([String? period]) async =>

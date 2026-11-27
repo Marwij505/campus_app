@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -17,11 +17,29 @@ class AcademicCalendarEvent {
     required this.end,
     this.allDay = false,
     this.revision = 1,
+    this.meetingNumber,
   });
   final String id, title;
   final DateTime start, end;
   final bool allDay;
   final int revision;
+  final int? meetingNumber;
+
+  String get timing {
+    String date(DateTime d) => '${d.day}/${d.month}/${d.year}';
+    return allDay
+        ? 'Sepanjang hari: ${date(start)} sampai sebelum ${date(end)} (akhir eksklusif).'
+        : '${academicTime(start.toIso8601String())}\nSampai ${academicTime(end.toIso8601String())}';
+  }
+
+  // An allowlist: never copy free-text plans, private URLs or finance records.
+  String get description => [
+    if (meetingNumber != null) 'Pertemuan $meetingNumber.',
+    timing,
+    'Zona jadwal: Asia/Jakarta (UTC+7).',
+    'Salinan jadwal SIAKAD. Perbarui atau hapus bila jadwal berubah atau kewajiban selesai.',
+    'Pilih pengingat di aplikasi kalender; alarm mengikuti aplikasi dan izin perangkat.',
+  ].join('\n');
 
   factory AcademicCalendarEvent.meeting(Json row) => AcademicCalendarEvent(
     id: row['id'],
@@ -30,6 +48,7 @@ class AcademicCalendarEvent {
     start: DateTime.parse(row['starts_at']),
     end: DateTime.parse(row['ends_at']),
     revision: row['revision'] as int? ?? 1,
+    meetingNumber: row['kind'] == 'class' ? row['meeting'] as int? : null,
   );
 
   String ics(DateTime generatedAt) {
@@ -81,7 +100,7 @@ class AcademicCalendarEvent {
         'DTSTART:${stamp(start)}',
         'DTEND:${stamp(end)}',
       ],
-      'DESCRIPTION:Salinan jadwal SIAKAD. Perbarui atau hapus bila jadwal berubah atau kewajiban selesai.',
+      'DESCRIPTION:${escape(description)}',
       'END:VEVENT',
       'END:VCALENDAR',
       '',
@@ -93,13 +112,16 @@ Future<void> addAcademicCalendar(
   BuildContext context,
   AcademicCalendarEvent event, {
   Future<void> Function()? validate,
+  Future<ShareResult> Function(ShareParams)? shareFile,
 }) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
       title: const Text('Tambah ke Kalender'),
-      content: Text(
-        '${event.title}\n${academicTime(event.start.toIso8601String())}\nSampai ${academicTime(event.end.toIso8601String())}\n\nSalinan tidak tersinkron otomatis. Pilih pengingat di aplikasi kalender. Impor .ics melalui menu Impor kalender pada PC.',
+      content: SingleChildScrollView(
+        child: Text(
+          '${event.title}\n${event.timing}\n\nSalinan tidak tersinkron otomatis. Android membuka formulir; pilih pengingat lalu simpan sendiri. File .ics tidak memasang alarm otomatis. Setelah impor melalui menu Impor kalender pada PC, periksa pengingat dan izin kalender.',
+        ),
       ),
       actions: [
         TextButton(
@@ -125,6 +147,7 @@ Future<void> addAcademicCalendar(
             'start': event.start.millisecondsSinceEpoch,
             'end': event.end.millisecondsSinceEpoch,
             'allDay': event.allDay,
+            'description': event.description,
           });
       if (opened == true) return;
     } on PlatformException {
@@ -148,7 +171,7 @@ Future<void> addAcademicCalendar(
     TargetPlatform.iOS,
   ].contains(defaultTargetPlatform)) {
     final box = context.findRenderObject() as RenderBox;
-    await SharePlus.instance.share(
+    await (shareFile ?? SharePlus.instance.share)(
       ShareParams(
         files: [file],
         fileNameOverrides: ['jadwal-siakad.ics'],

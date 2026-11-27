@@ -2,7 +2,7 @@
 // Setiap batang membandingkan capaian dengan target menggunakan safeRatio.
 // Angka yang belum tersedia tetap kosong; tampilan tidak menebak nilai mahasiswa.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_motion.dart';
 import '../../core/app_theme.dart';

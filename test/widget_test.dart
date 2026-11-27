@@ -4,7 +4,7 @@ import 'support/fake_auth_service.dart';
 // find mencari komponen; tester meniru mengetik/mengetuk; expect memeriksa hasil.
 // Waktu simulasi dimajukan dengan pump agar jeda layanan demo dan animasi dapat selesai.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

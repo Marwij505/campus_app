@@ -2,7 +2,7 @@
 // Pemisahan ini membuat judul, pesan kosong, tombol, dan jarak kartu seragam.
 // Komponen menerima data lewat parameter dan menyerahkan aksi ke fungsi pemanggil.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 import '../../core/responsive_layout.dart';

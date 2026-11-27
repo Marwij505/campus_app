@@ -5,7 +5,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_motion.dart';
 import '../../core/app_theme.dart';
@@ -17,9 +17,11 @@ import '../../data/auth_service.dart';
 import '../profile/profile_page.dart';
 import '../../shared/pixel_widgets.dart';
 import '../chatbot/chat_controller.dart';
+import '../chatbot/campus_chat_repository.dart';
 import '../chatbot/chat_launcher.dart';
 import '../leave/leave_page.dart';
 import '../leave/leave_repository.dart';
+import '../leave/permission_repository.dart';
 import '../academic/academic_repository.dart';
 import '../academic/academic_page.dart';
 import 'dashboard_detail_page.dart';
@@ -28,6 +30,7 @@ import 'dashboard_widgets.dart';
 import 'executive_menu.dart';
 import 'information_panels.dart';
 import 'profile_panel.dart';
+import 'payment_countdown.dart';
 import 'study_progress_panel.dart';
 
 /// Kerangka beranda. Repository boleh diganti tanpa mengubah tampilan.
@@ -41,6 +44,8 @@ class DashboardPage extends StatefulWidget {
     this.repository = const EmptyDashboardRepository(),
     this.clock,
     this.leaveRepository,
+    this.permissionRepository,
+    this.chatRepository,
     this.authService,
   });
   // Profil awal dari login; bisa dilengkapi oleh profil dari hasil repository.
@@ -53,6 +58,8 @@ class DashboardPage extends StatefulWidget {
   // Jam opsional; jika tidak diberikan, halaman membaca waktu perangkat.
   final DateTime Function()? clock;
   final LeaveRepository? leaveRepository;
+  final PermissionRepository? permissionRepository;
+  final CampusChatRepository? chatRepository;
   final AuthService? authService;
   @override
   // Hubungkan konfigurasi widget dengan objek State yang menyimpan perubahan selama tampil.
@@ -63,7 +70,7 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage>
     with WidgetsBindingObserver {
   // Chat dan draf bertahan saat kembali ke beranda, lalu dibersihkan ketika logout.
-  final _chat = ChatController();
+  late final _chat = ChatController(campus: widget.chatRepository);
   late final LeaveRepository _leaves;
   // Pengendali posisi gulir untuk scrollbar dan perintah kembali ke bagian atas.
   final _scroll = ScrollController();
@@ -81,6 +88,7 @@ class _DashboardPageState extends State<DashboardPage>
   String? _error;
   // Nomor urut permintaan untuk mencegah respons lama menimpa hasil permintaan terbaru.
   int _requestId = 0;
+  bool _refreshing = false;
   // Pembaruan berkala agar tanggal dan status kelas mengikuti waktu berjalan.
   Timer? _clockTimer;
   // Waktu acuan tampilan; diisi saat halaman pertama kali dibuat.
@@ -102,6 +110,10 @@ class _DashboardPageState extends State<DashboardPage>
     _clockTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) {
         if (widget.repository is AcademicRepository) {
+          final lifecycle = WidgetsBinding.instance.lifecycleState;
+          if (lifecycle != null && lifecycle != AppLifecycleState.resumed) {
+            return;
+          }
           _load(silent: true);
           return;
         }
@@ -126,6 +138,8 @@ class _DashboardPageState extends State<DashboardPage>
   /// Respons permintaan lama diabaikan bila permintaan baru sudah dimulai.
   /// Kesalahan ditampilkan terpisah, tidak diubah menjadi data kosong.
   Future<void> _load({bool silent = false}) async {
+    if (silent && _refreshing) return;
+    _refreshing = true;
     // Tambah nomor permintaan lalu simpan salinannya untuk memeriksa respons nanti.
     final request = ++_requestId;
     setState(() {
@@ -160,6 +174,8 @@ class _DashboardPageState extends State<DashboardPage>
             : 'Data beranda gagal dimuat. Silakan coba lagi.';
         _loading = false;
       });
+    } finally {
+      if (request == _requestId) _refreshing = false;
     }
   }
 
@@ -176,9 +192,13 @@ class _DashboardPageState extends State<DashboardPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed &&
-        widget.repository is AcademicRepository) {
+    if (widget.repository is! AcademicRepository) return;
+    if (state == AppLifecycleState.resumed) {
       _load(silent: true);
+    } else {
+      // A response started before backgrounding must not anchor the resumed clock.
+      ++_requestId;
+      _refreshing = false;
     }
   }
 
@@ -369,9 +389,15 @@ class _DashboardPageState extends State<DashboardPage>
     }
   }
 
-  void _openLeave() =>
-      Navigator.of(context)
-          .push(AppMotion.route(LeavePage(repository: _leaves, chat: _chat)));
+  void _openLeave() => Navigator.of(context).push(
+    AppMotion.route(
+      LeavePage(
+        repository: _leaves,
+        chat: _chat,
+        cloudRepository: widget.permissionRepository,
+      ),
+    ),
+  );
 
   @override
   // build menyusun tampilan ketika Flutter memintanya.
@@ -622,6 +648,26 @@ class _DashboardPageState extends State<DashboardPage>
           style: TextStyle(fontSize: 11, color: AppTheme.muted),
         ),
         const SizedBox(height: 20),
+        // Profil pada navigasi bawah menggulir ke kartu informasi mahasiswa.
+        Entrance(
+          key: _profileKey,
+          child: ProfilePanel(
+            student: profile,
+            academicSemester: widget.repository is AcademicRepository
+                ? (widget.repository as AcademicRepository)
+                          .latest
+                          ?.registration['semester']
+                      as int?
+                : null,
+            academicEntryYear: widget.repository is AcademicRepository
+                ? (widget.repository as AcademicRepository)
+                          .latest
+                          ?.registration['entry_year']
+                      as int?
+                : null,
+          ),
+        ),
+        const SizedBox(height: 24),
         // Tampilkan penanda tunggu supaya pengguna tahu pemuatan belum selesai.
         if (_loading) ...[
           const LinearProgressIndicator(minHeight: 3),
@@ -648,6 +694,7 @@ class _DashboardPageState extends State<DashboardPage>
         // Peringatan tagihan hanya tampil jika backend benar-benar memberi jumlahnya.
         if (!_loading &&
             _error == null &&
+            widget.repository is! AcademicRepository &&
             (_data.outstandingBillCount ?? 0) > 0) ...[
           PixelPanel(
             color: const Color(0xFFFFF0F0),
@@ -669,66 +716,12 @@ class _DashboardPageState extends State<DashboardPage>
         if (!_loading && _error == null) ...[
           if (widget.repository is AcademicRepository &&
               (widget.repository as AcademicRepository).latest != null) ...[
-            PixelPanel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    (widget.repository as AcademicRepository).latest!.stage,
-                    style: const TextStyle(fontWeight: FontWeight.bold),
-                  ),
-                  Text(
-                    'Semester ${(widget.repository as AcademicRepository).latest!.registration['semester'] ?? '-'} · ${(widget.repository as AcademicRepository).latest!.period['label'] ?? ''}',
-                  ),
-                  if ((widget.repository as AcademicRepository).latest!.demo)
-                    Text(
-                      'Simulasi — Kurikulum 2026 · ${academicTime((widget.repository as AcademicRepository).latest!.data['server_now'])}',
-                    ),
-                  for (final alert
-                      in (widget.repository as AcademicRepository)
-                          .latest!
-                          .alerts)
-                    Text(alert),
-                  Wrap(
-                    children: [
-                      DashboardAction(
-                        'Aktivasi Semester',
-                        () => _openAcademic('Registrasi'),
-                      ),
-                      DashboardAction(
-                        'KRS & Jadwal',
-                        () => _openAcademic('KRS'),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+            _academicSummary((widget.repository as AcademicRepository).latest!),
             const SizedBox(height: 16),
           ],
           _agendaBanner(),
           const SizedBox(height: 20),
         ],
-        // Profil pada navigasi bawah menggulir ke kartu informasi mahasiswa.
-        Entrance(
-          key: _profileKey,
-          child: ProfilePanel(
-            student: profile,
-            academicSemester: widget.repository is AcademicRepository
-                ? (widget.repository as AcademicRepository)
-                          .latest
-                          ?.registration['semester']
-                      as int?
-                : null,
-            academicEntryYear: widget.repository is AcademicRepository
-                ? (widget.repository as AcademicRepository)
-                          .latest
-                          ?.registration['entry_year']
-                      as int?
-                : null,
-          ),
-        ),
-        const SizedBox(height: 24),
         Text('AKSES CEPAT', style: AppTheme.pixel(9, color: AppTheme.blue)),
         const SizedBox(height: 14),
         Entrance(delay: 60, child: _quickGrid()),
@@ -746,6 +739,94 @@ class _DashboardPageState extends State<DashboardPage>
       ],
     );
   }
+
+  // Separate current semester, payment timing and reminders without extra reads.
+  Widget _academicSummary(AcademicSnapshot s) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ResponsiveCards(
+        minWidth: 400,
+        maximum: 2,
+        children: [
+          DashboardPanel(
+            title: 'SEMESTER BERJALAN',
+            icon: Icons.school_outlined,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(s.stage, style: AppTheme.sectionTitle),
+                const SizedBox(height: 8),
+                Text(
+                  'Semester ${s.registration['semester'] ?? '-'} · ${s.period['label'] ?? ''}',
+                ),
+                const SizedBox(height: 12),
+                Text('KRS: ${academicStatus(s.krs['status'])}'),
+                const SizedBox(height: 12),
+                DashboardAction(
+                  '${s.unread} notifikasi belum dibaca',
+                  () => _openAcademic('Notifikasi'),
+                ),
+                if (s.demo) ...[
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Data simulasi · Kurikulum 2026',
+                    style: TextStyle(fontSize: 11, color: AppTheme.muted),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          DashboardPanel(
+            title: 'PEMBAYARAN SEMESTER',
+            icon: Icons.receipt_long_outlined,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (s.activeBills.isNotEmpty)
+                  Text(
+                    'Ada ${s.activeBills.length} tagihan belum dibayar.',
+                    style: const TextStyle(color: AppTheme.red),
+                  ),
+                PaymentCountdown(snapshot: s),
+                DashboardAction('Lihat tagihan', () => _quickAction('Tagihan')),
+              ],
+            ),
+          ),
+        ],
+      ),
+      if (s.alerts.isNotEmpty) ...[
+        const SizedBox(height: 16),
+        DashboardPanel(
+          title: 'PENGINGAT',
+          icon: Icons.notifications_active_outlined,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final alert in s.alerts)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Text(alert),
+                ),
+            ],
+          ),
+        ),
+      ],
+      const SizedBox(height: 16),
+      const Text('Layanan akademik', style: AppTheme.sectionTitle),
+      const SizedBox(height: 8),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final destination in academicDestinations)
+            DashboardAction(
+              academicTitle(destination),
+              () => _openAcademic(destination),
+            ),
+        ],
+      ),
+    ],
+  );
 
   // Ringkas kelas yang sedang berlangsung atau yang akan dimulai berikutnya.
   Widget _agendaBanner() {

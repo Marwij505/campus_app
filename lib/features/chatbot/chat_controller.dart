@@ -7,18 +7,64 @@ import 'ollama_service.dart';
 import 'chat_policy.dart';
 import '../../data/student_profile.dart';
 import 'profile_answers.dart';
+import '../../data/profile_repository.dart';
+import 'campus_chat_repository.dart';
+import 'campus_chat_answers.dart';
 
 class ChatController extends ChangeNotifier {
-  ChatController({ChatService? service})
-    : _service = service ?? OllamaService(addresses: ChatConnection.candidates);
+  ChatController({
+    ChatService? service,
+    this.campus,
+    this.legacyAssistance = false,
+  }) : _service =
+           service ?? OllamaService(addresses: ChatConnection.candidates) {
+    if (siakadOnly) {
+      messages
+        ..clear()
+        ..add(
+          const ChatMessage(CampusAnswers.help, label: 'Smart Chatbot SIAKAD'),
+        );
+    }
+  }
   final ChatService _service;
+  final CampusChatRepository? campus;
+  // Explicit opt-in for historical fixtures only; no production route enables it.
+  final bool legacyAssistance;
+  bool get siakadOnly => !legacyAssistance;
+  CampusQuery? _lastCampusQuery;
+  String? _retryText;
   StudentProfile? profile;
-  ChatCapabilities get capabilities =>
-      ChatCapabilities(profileAvailable: profile?.id != null);
+  ChatCapabilities get capabilities => ChatCapabilities(
+    profileAvailable: profile?.id != null,
+    siakadOnly: siakadOnly,
+    campusAvailable: campus != null,
+  );
   // Tidak meneruskan profil, email, foto, atau kontak kepada model Ollama.
   void updateProfile(StudentProfile value) {
+    if (profile != null && profile!.id != value.id) {
+      _request++;
+      messages.clear();
+      _aiHistory.clear();
+      _lastCampusQuery = null;
+      _retryText = null;
+      _plan = null;
+      busy = false;
+      canRetry = false;
+      error = null;
+      input = '';
+    }
     profile = value;
-    if (value.id != null && messages.length == 1 && !messages.first.isUser) {
+    if (siakadOnly && messages.length <= 1) {
+      messages
+        ..clear()
+        ..add(
+          const ChatMessage(CampusAnswers.help, label: 'Smart Chatbot SIAKAD'),
+        );
+    }
+    if (!siakadOnly &&
+        value.id != null &&
+        messages.length == 1 &&
+        !messages.first.isUser) {
       messages[0] = ChatMessage(
         'Halo, ${value.greetingName}. Profil akunmu tersedia. Ketik nama, NIM, atau jurusan. Jadwal, KRS, dan nilai belum diintegrasikan.',
       );
@@ -56,10 +102,12 @@ class ChatController extends ChangeNotifier {
 
   // Model dinyatakan siap hanya setelah server mengonfirmasi ketersediaannya.
   Future<void> autoConnect() async {
+    if (siakadOnly) return;
     if (!_disposed && !_preferGuided && !busy && !connecting) await enableAi();
   }
 
   Future<void> enableAi() async {
+    if (siakadOnly) return;
     if (_disposed || busy || connecting) return;
     _preferGuided = false;
     final request = ++_request;
@@ -89,7 +137,7 @@ class ChatController extends ChangeNotifier {
   void useGuided() {
     _preferGuided = true;
     _request++;
-    _service.cancel();
+    if (!siakadOnly) _service.cancel();
     busy = false;
     connecting = false;
     mode = ChatMode.guided;
@@ -101,6 +149,18 @@ class ChatController extends ChangeNotifier {
 
   void choose(HelpTopic topic) {
     if (busy) return;
+    if (siakadOnly) {
+      send(switch (topic) {
+        HelpTopic.records => 'KRS saya',
+        HelpTopic.letter => 'cara pengajuan izin',
+        HelpTopic.academic => 'registrasi saya',
+        HelpTopic.files => 'cara lampiran izin',
+        HelpTopic.contact => 'prosedur kontak dosen',
+        HelpTopic.issue => 'prosedur lapor kendala',
+        HelpTopic.study => 'bantuan',
+      });
+      return;
+    }
     _aiHistory.clear();
     _plan = RequestPlan(switch (topic) {
       HelpTopic.study => RequestKind.study,
@@ -118,7 +178,7 @@ class ChatController extends ChangeNotifier {
 
   Future<void> send(String text) async {
     text = text.trim();
-    if (busy || text.isEmpty) return;
+    if (_disposed || busy || text.isEmpty) return;
     if (text.length > 2000) {
       error = 'Pesan maksimal 2.000 karakter.';
       notifyListeners();
@@ -128,6 +188,10 @@ class ChatController extends ChangeNotifier {
     error = null;
     canRetry = false;
     messages.add(ChatMessage(text, isUser: true));
+    if (siakadOnly) {
+      await _answerCampus(text);
+      return;
+    }
     final profileAnswer = ProfileAnswers.reply(text, profile);
     if (profileAnswer != null) {
       _aiHistory.clear();
@@ -188,7 +252,76 @@ class ChatController extends ChangeNotifier {
 
   // Coba lagi menggunakan pesan terakhir yang sama, tanpa menggandakan gelembung pesan.
   Future<void> retry() async {
+    if (siakadOnly) {
+      if (!busy && canRetry && _retryText != null) {
+        await _answerCampus(_retryText!);
+      }
+      return;
+    }
     if (!busy && canRetry) await _answer();
+  }
+
+  Future<void> _answerCampus(String text) async {
+    canRetry = false;
+    _retryText = null;
+    final blocked = CampusAnswers.guard(text);
+    final query = blocked == null
+        ? CampusAnswers.query(text, previous: _lastCampusQuery)
+        : null;
+    if (query == null) {
+      _lastCampusQuery = null;
+      messages.add(
+        ChatMessage(
+          blocked ?? CampusAnswers.fallback(text),
+          label: 'Batas layanan SIAKAD',
+        ),
+      );
+      notifyListeners();
+      return;
+    }
+    final request = ++_request;
+    final owner = profile?.id;
+    busy = true;
+    error = null;
+    canRetry = false;
+    _retryText = text;
+    notifyListeners();
+    try {
+      final source = campus;
+      if (source == null || owner == null || source.userId != owner) {
+        throw const ProfileException(
+          'Sumber SIAKAD atau sesi belum tersedia. Masuk ulang untuk membaca data.',
+        );
+      }
+      final data = await source.load(query);
+      if (_disposed || request != _request) return;
+      if (source.userId != owner ||
+          data.profile.id != owner ||
+          profile?.id != owner) {
+        throw const ProfileException(
+          'Sesi berubah. Jawaban dibatalkan; masuk ulang.',
+        );
+      }
+      _lastCampusQuery = query;
+      _retryText = null;
+      messages.add(
+        ChatMessage(
+          CampusAnswers.reply(query, data),
+          label: 'Data SIAKAD · baca saja',
+          choices: CampusAnswers.choices(query),
+        ),
+      );
+    } catch (e) {
+      if (!_disposed && request == _request) {
+        error = e is ProfileException ? e.message : 'Data SIAKAD gagal dimuat. Coba lagi; data lama tidak dipakai sebagai jawaban baru.';
+        canRetry = true;
+      }
+    } finally {
+      if (!_disposed && request == _request) {
+        busy = false;
+        notifyListeners();
+      }
+    }
   }
 
   Future<void> _answer() async {
@@ -226,19 +359,23 @@ class ChatController extends ChangeNotifier {
   // Percakapan baru membuang konteks lama; formulir draf tetap milik sesi login.
   void newConversation() {
     _request++;
-    _service.cancel();
+    if (!siakadOnly) _service.cancel();
     busy = false;
     connecting = false;
     canRetry = false;
     error = null;
     input = '';
     _plan = null;
+    _lastCampusQuery = null;
+    _retryText = null;
     _aiHistory.clear();
     messages
       ..clear()
       ..add(
         ChatMessage(
-          profile?.id != null
+          siakadOnly
+              ? CampusAnswers.help
+              : profile?.id != null
               ? 'Halo, ${profile!.greetingName}. Profil akunmu tersedia. Data akademik belum diintegrasikan. Ada yang bisa dibantu?'
               : 'Percakapan baru. Sebutkan topik yang ingin dibahas. Data kampus belum terhubung.',
         ),
@@ -251,10 +388,12 @@ class ChatController extends ChangeNotifier {
     profile = null;
     _disposed = true;
     _request++;
-    _service.cancel();
+    if (!siakadOnly) _service.cancel();
     messages.clear();
     _aiHistory.clear();
     _plan = null;
+    _lastCampusQuery = null;
+    _retryText = null;
     letter.attachments.clear();
     openLeave = null;
     issue.attachments.clear();

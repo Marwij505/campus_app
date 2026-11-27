@@ -64,8 +64,9 @@ begin
    i:=i+1;
   end loop;
  end loop;
- insert into public.m2_registrations(user_id,period_id,semester,track,status,demo,demo_now,initial_paid_at)
- values(p_user,'2026-1',1,'regular','active',true,'2026-11-15 12:00+07','2026-09-01 09:00+07') on conflict do nothing;
+ -- Demo data/payment channels do not imply a simulated operational clock.
+ insert into public.m2_registrations(user_id,period_id,semester,track,status,demo,initial_paid_at)
+ values(p_user,'2026-1',1,'regular','active',true,'2026-09-01 09:00+07') on conflict do nothing;
  get diagnostics newly_created=row_count;
  if newly_created=1 then
   tuition:=private.m2_tuition('Teknik Informatika',1);
@@ -78,8 +79,8 @@ begin
   insert into public.m2_krs_items select p_user,'2026-1',off.id from public.m2_offerings off where off.period_id='2026-1' and off.track='regular' and off.course_code=any(array['CSF101','CSF102','CSF103','CSF104',p_religion,'MKU107','MKU111']);
  end if;
  -- Upcoming period is isolated. No overwrite on rerun, including test clock.
- insert into public.m2_registrations(user_id,period_id,semester,demo,demo_now,leave_eligible)
- values(p_user,'2026-2',2,true,'2026-11-15 12:00+07',true) on conflict do nothing;
+ insert into public.m2_registrations(user_id,period_id,semester,demo,leave_eligible)
+ values(p_user,'2026-2',2,true,true) on conflict do nothing;
 end $$;
 revoke all on function private.m2_seed_dante(uuid,text) from public,anon,authenticated;
 -- Invocation intentionally omitted. Approve target and existing student UUID first.

@@ -2,7 +2,7 @@
 import 'dart:io';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -12,6 +12,22 @@ import 'package:campus_app/features/profile/profile_page.dart';
 import 'package:campus_app/shared/student_profile_avatar.dart';
 
 import 'support/supabase_fixture.dart';
+
+Future<void> selectProfileSection(WidgetTester tester, String label) async {
+  final compactMenu = find.text('Menu layanan');
+  if (compactMenu.evaluate().isNotEmpty) {
+    await tester.ensureVisible(compactMenu);
+    await tester.tap(compactMenu);
+    await tester.pumpAndSettle();
+  }
+  final chip = find.widgetWithText(ChoiceChip, label);
+  final target = chip.evaluate().isNotEmpty
+      ? chip
+      : find.widgetWithText(ListTile, label);
+  await tester.ensureVisible(target);
+  await tester.tap(target);
+  await tester.pumpAndSettle();
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -88,10 +104,7 @@ void main() {
         'Riwayat Keuangan',
         'Berkas',
       ]) {
-        final menu = find.widgetWithText(ListTile, tab);
-        await tester.ensureVisible(menu);
-        await tester.tap(menu);
-        await tester.pumpAndSettle();
+        await selectProfileSection(tester, tab);
         if (find.text('Edit').evaluate().isNotEmpty) {
           await tester.ensureVisible(find.text('Edit'));
           await tester.tap(find.text('Edit'));
@@ -101,13 +114,10 @@ void main() {
           }
           expect(tester.takeException(), isNull, reason: '$tab editor $size');
           // Pindah tab tidak boleh diam-diam membuang isian yang belum disimpan.
-          final target = find.widgetWithText(
-            ListTile,
+          await selectProfileSection(
+            tester,
             tab == 'Biodata' ? 'Pendidikan' : 'Biodata',
           );
-          await tester.ensureVisible(target);
-          await tester.tap(target);
-          await tester.pumpAndSettle();
           expect(find.text('Tinggalkan perubahan?'), findsOneWidget);
           await tester.tap(find.text('Tetap mengedit'));
           await tester.pumpAndSettle();

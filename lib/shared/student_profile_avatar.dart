@@ -1,7 +1,7 @@
 // Potret pixel buatan proyek, digambar lokal tanpa foto orang lain atau layanan AI.
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/app_theme.dart';
 

@@ -1,5 +1,5 @@
 // Halaman percakapan. Controller milik dashboard menjaga draf saat halaman ditutup.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_motion.dart';
 import '../../core/app_theme.dart';
@@ -70,6 +70,7 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
       chat.openLeave!();
       return;
     }
+    if (chat.siakadOnly) return;
     if (topic == HelpTopic.letter || topic == HelpTopic.issue) {
       Navigator.of(context).push(
         AppMotion.route(
@@ -112,13 +113,14 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             onPressed: chat.newConversation,
             icon: const Icon(Icons.add_comment_outlined),
           ),
-          IconButton(
-            tooltip: 'Pengaturan koneksi',
-            onPressed: chat.busy
-                ? null
-                : () => showConnectionSettings(context, chat),
-            icon: const Icon(Icons.settings_outlined),
-          ),
+          if (!chat.siakadOnly)
+            IconButton(
+              tooltip: 'Pengaturan koneksi',
+              onPressed: chat.busy
+                  ? null
+                  : () => showConnectionSettings(context, chat),
+              icon: const Icon(Icons.settings_outlined),
+            ),
         ],
       ),
       body: Stack(
@@ -148,12 +150,15 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                   Text('BANTUAN', style: AppTheme.pixel(10)),
                                   const SizedBox(height: 20),
                                   ChatHelpOptions(
+                                    siakadOnly: chat.siakadOnly,
                                     onChoose: chat.busy ? null : _choose,
                                   ),
                                   const SizedBox(height: 16),
-                                  const Text(
-                                    'Draf dan percakapan disimpan sementara selama sesi login. Lampiran tidak dikirim ke AI.',
-                                    style: TextStyle(fontSize: 11),
+                                  Text(
+                                    chat.siakadOnly
+                                        ? 'Percakapan hanya disimpan selama sesi. Bukti privat dibuka melalui Izin Online, bukan chatbot.'
+                                        : 'Draf dan percakapan disimpan sementara selama sesi login. Lampiran tidak dikirim ke AI.',
+                                    style: const TextStyle(fontSize: 11),
                                   ),
                                 ],
                               ),
@@ -173,15 +178,20 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                       // Bantuan dapat dilipat agar HP dan keyboard tetap punya ruang.
                                       Card(
                                         child: ExpansionTile(
-                                          title: const Text(
-                                            'Pilihan bantuan & draf',
-                                            style: TextStyle(fontSize: 12),
+                                          title: Text(
+                                            chat.siakadOnly
+                                                ? 'Pilihan bantuan SIAKAD'
+                                                : 'Pilihan bantuan & draf',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                            ),
                                           ),
                                           childrenPadding: const EdgeInsets.all(
                                             12,
                                           ),
                                           children: [
                                             ChatHelpOptions(
+                                              siakadOnly: chat.siakadOnly,
                                               onChoose: chat.busy
                                                   ? null
                                                   : _choose,
@@ -198,15 +208,19 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                         onPrompt: chat.busy ? null : chat.send,
                                       ),
                                     if (chat.busy)
-                                      const Padding(
-                                        padding: EdgeInsets.all(8),
+                                      Padding(
+                                        padding: const EdgeInsets.all(8),
                                         child: Column(
                                           children: [
-                                            LinearProgressIndicator(),
-                                            SizedBox(height: 8),
+                                            const LinearProgressIndicator(),
+                                            const SizedBox(height: 8),
                                             Text(
-                                              'Menghubungi AI lokal…',
-                                              style: TextStyle(fontSize: 11),
+                                              chat.siakadOnly
+                                                  ? 'Membaca data SIAKAD…'
+                                                  : 'Menghubungi AI lokal…',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                              ),
                                             ),
                                           ],
                                         ),
@@ -251,64 +265,86 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
     ),
   );
 
-  Widget _modePanel() => PixelPanel(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          chat.connecting
-              ? 'MENCARI AI LOKAL…'
-              : chat.mode == ChatMode.localAi
-              ? 'AI LOKAL AKTIF'
-              : 'BANTUAN TERPANDU',
-          style: AppTheme.pixel(9, color: AppTheme.blue),
-        ),
-        const SizedBox(height: 10),
-        Text(
-          chat.profile?.id != null
-              ? 'Profil akun terhubung. Nilai, jadwal, KRS, dan tagihan belum diintegrasikan. Draf belum dikirim. Jawaban AI umum perlu diperiksa.'
-              : 'Data kampus belum terhubung. Draf belum dikirim. Jawaban AI berupa informasi umum yang perlu diperiksa.',
-          style: const TextStyle(fontSize: 11, height: 1.5),
-        ),
-        const SizedBox(height: 8),
-        ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          title: const Text(
-            'Ketersediaan layanan',
-            style: TextStyle(fontSize: 11),
+  Widget _modePanel() => chat.siakadOnly
+      ? PixelPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'SMART CHATBOT SIAKAD',
+                style: AppTheme.pixel(9, color: AppTheme.blue),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                chat.capabilities.summary,
+                style: const TextStyle(fontSize: 11, height: 1.5),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Tanyakan kembali untuk data terbaru. Waktu jawaban memakai server/WIB; chat tidak mengambil keputusan akademik.',
+                style: TextStyle(fontSize: 11),
+              ),
+            ],
           ),
-          children: [
-            Text(
-              chat.capabilities.summary,
-              style: const TextStyle(fontSize: 11, height: 1.5),
-            ),
-          ],
-        ),
-        Wrap(
-          spacing: 8,
-          children: [
-            TextButton.icon(
-              onPressed: chat.busy || chat.connecting
-                  ? null
-                  : chat.mode == ChatMode.localAi
-                  ? chat.useGuided
-                  : chat.enableAi,
-              icon: Icon(
-                chat.mode == ChatMode.localAi
-                    ? Icons.checklist
-                    : Icons.smart_toy_outlined,
+        )
+      : PixelPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                chat.connecting
+                    ? 'MENCARI AI LOKAL…'
+                    : chat.mode == ChatMode.localAi
+                    ? 'AI LOKAL AKTIF'
+                    : 'BANTUAN TERPANDU',
+                style: AppTheme.pixel(9, color: AppTheme.blue),
               ),
-              label: Text(
-                chat.mode == ChatMode.localAi
-                    ? 'Gunakan terpandu'
-                    : 'Aktifkan AI lokal',
+              const SizedBox(height: 10),
+              Text(
+                chat.profile?.id != null
+                    ? 'Profil akun terhubung. Nilai, jadwal, KRS, dan tagihan belum diintegrasikan. Draf belum dikirim. Jawaban AI umum perlu diperiksa.'
+                    : 'Data kampus belum terhubung. Draf belum dikirim. Jawaban AI berupa informasi umum yang perlu diperiksa.',
+                style: const TextStyle(fontSize: 11, height: 1.5),
               ),
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
+              const SizedBox(height: 8),
+              ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                title: const Text(
+                  'Ketersediaan layanan',
+                  style: TextStyle(fontSize: 11),
+                ),
+                children: [
+                  Text(
+                    chat.capabilities.summary,
+                    style: const TextStyle(fontSize: 11, height: 1.5),
+                  ),
+                ],
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  TextButton.icon(
+                    onPressed: chat.busy || chat.connecting
+                        ? null
+                        : chat.mode == ChatMode.localAi
+                        ? chat.useGuided
+                        : chat.enableAi,
+                    icon: Icon(
+                      chat.mode == ChatMode.localAi
+                          ? Icons.checklist
+                          : Icons.smart_toy_outlined,
+                    ),
+                    label: Text(
+                      chat.mode == ChatMode.localAi
+                          ? 'Gunakan terpandu'
+                          : 'Aktifkan AI lokal',
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
 
   Widget _composer() => Material(
     color: Colors.white,

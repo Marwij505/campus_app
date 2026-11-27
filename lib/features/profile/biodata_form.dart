@@ -1,5 +1,8 @@
 // Satu mesin formulir untuk lima bagian, supaya aturan simpan dan error seragam.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/app_theme.dart';
+import '../../shared/pixel_widgets.dart';
 
 import '../../data/biodata_fields.dart';
 import '../../data/biodata_repository.dart';
@@ -214,10 +217,10 @@ class _BiodataFormState extends State<BiodataForm> {
       );
     }
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFFF7F9FC),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.zero,
         border: Border.all(color: const Color(0xFFDFE6EF)),
       ),
       child: Column(
@@ -231,7 +234,7 @@ class _BiodataFormState extends State<BiodataForm> {
               color: Color(0xFF586A7B),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           input,
         ],
       ),
@@ -300,15 +303,12 @@ class _BiodataFormState extends State<BiodataForm> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.all(12),
-              child: Text(_error!, style: const TextStyle(color: Colors.red)),
+              child: StatusMessage(message: _error!),
             ),
           if (_message != null)
             Padding(
               padding: const EdgeInsets.all(12),
-              child: Text(
-                _message!,
-                style: const TextStyle(color: Color(0xFF08773C)),
-              ),
+              child: StatusMessage(message: _message!, success: true),
             ),
           if (_loaded) ...[
             if (_editing)
@@ -325,7 +325,7 @@ class _BiodataFormState extends State<BiodataForm> {
                   group,
                   style: const TextStyle(
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF155BC0),
+                    color: AppTheme.blue,
                   ),
                 ),
               ),

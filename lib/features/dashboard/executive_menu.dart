@@ -2,7 +2,7 @@
 // Satu daftar dipakai desktop dan HP agar nama serta tujuan menu selalu sama.
 // Komponen ini mengatur menu; halaman induk menentukan tindakan saat dipilih.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 

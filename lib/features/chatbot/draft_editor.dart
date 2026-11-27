@@ -1,5 +1,5 @@
 // Usulan AI ditinjau sebelum diterapkan. Teks asli tetap ada bila gagal/dibatalkan.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'chat_connection.dart';
 import 'draft_language.dart';

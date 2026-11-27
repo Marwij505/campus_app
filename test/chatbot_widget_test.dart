@@ -2,7 +2,7 @@
 import 'dart:convert';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:campus_app/core/app_theme.dart';
@@ -68,7 +68,7 @@ void main() {
       expect(chat.input, 'Apa status KRS saya?');
       await tester.tap(find.byTooltip('Kirim pesan'));
       await tester.pumpAndSettle();
-      expect(chat.messages.last.text, contains('belum terhubung'));
+      expect(chat.error, contains('Sumber SIAKAD atau sesi belum tersedia'));
       expect(chat.input, isEmpty);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());

@@ -4,7 +4,7 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 // Pilihan durasi dan perpindahan halaman yang digunakan bersama.
 abstract final class AppMotion {

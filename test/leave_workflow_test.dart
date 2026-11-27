@@ -290,7 +290,7 @@ void main() {
   test(
     'Izin singkat tidak dijawab model dan tanda tanya menyediakan opsi',
     () async {
-      final chat = ChatController();
+      final chat = ChatController(legacyAssistance: true);
       for (final text in [
         'izin',
         'ijin',

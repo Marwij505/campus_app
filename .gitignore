@@ -55,6 +55,7 @@ app.*.map.json
 .env
 .env.*
 !.env.example
+/USERS.md
 
 # Alamat LAN komputer dibuat ulang oleh start.ps1, bukan dibagikan melalui Git.
 assets/local_ai/connection.json

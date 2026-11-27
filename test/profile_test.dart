@@ -243,7 +243,7 @@ void main() {
   test(
     'Chat memuat identitas draf dan logout menghapus profil serta isinya',
     () async {
-      final chat = ChatController();
+      final chat = ChatController(legacyAssistance: true);
       chat.updateProfile(profile());
       expect(chat.letter.fields['NIM'], '20240801001');
       await chat.send('nim');

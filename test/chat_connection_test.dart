@@ -7,7 +7,7 @@ import 'package:campus_app/features/chatbot/chat_controller.dart';
 import 'package:campus_app/features/chatbot/chat_models.dart';
 import 'package:campus_app/features/chatbot/chat_page.dart';
 import 'package:campus_app/features/chatbot/ollama_service.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -171,7 +171,7 @@ void main() {
     'Otomatis pulih setelah offline; pilihan terpandu tidak ditimpa',
     () async {
       final fake = _ConnectionFake()..offline = true;
-      final chat = ChatController(service: fake);
+      final chat = ChatController(legacyAssistance: true, service: fake);
       await chat.autoConnect();
       expect(chat.mode, ChatMode.guided);
       expect(chat.error, isNotNull);
@@ -215,7 +215,7 @@ void main() {
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    final chat = ChatController(service: _ConnectionFake());
+    final chat = ChatController(legacyAssistance: true, service: _ConnectionFake());
     await tester.pumpWidget(MaterialApp(home: ChatPage(controller: chat)));
     await tester.pumpAndSettle();
     expect(find.text('AI LOKAL AKTIF'), findsOneWidget);

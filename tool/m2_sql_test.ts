@@ -45,7 +45,7 @@ Deno.test("M2: PostgreSQL workflow, deadlines, accounting, KRS and RLS", async (
   }
   async function clock(time: string, id = owner, period = "2026-2") {
     await admin(
-      "update public.m2_registrations set demo_now=$1 where user_id=$2 and period_id=$3",
+      "update public.m2_registrations set clock_mode='fixture',demo_now=$1 where user_id=$2 and period_id=$3",
       [time, id, period],
     );
     await login(id);
@@ -95,10 +95,68 @@ Deno.test("M2: PostgreSQL workflow, deadlines, accounting, KRS and RLS", async (
         ),
       );
     }
-    await db.exec(
-      await Deno.readTextFile(
-        new URL("../supabase/seed_m2.sql", import.meta.url),
+    // Reproduce the legacy Dante clock using synthetic rows in WASM only.
+    const legacyDante = "998046a0-15bf-4d32-8c5c-609923436735";
+    await db.query("insert into auth.users(id) values($1)", [legacyDante]);
+    await db.query(
+      "insert into public.profiles(id,full_name) values($1,'Clock migration fixture')",
+      [legacyDante],
+    );
+    await db.query(
+      "insert into public.students(user_id,nim,university,faculty,program) values($1,'9999999009','Test','Test','Teknik Informatika')",
+      [legacyDante],
+    );
+    await db.query("select private.m2_seed_dante($1,'MKU102')", [legacyDante]);
+    const historyTables = [
+      "profiles",
+      "students",
+      "m2_registrations",
+      "m2_krs",
+      "m2_krs_items",
+      "m2_invoices",
+      "m2_installments",
+      "m2_payments",
+      "m2_allocations",
+      "m2_events",
+      "m2_notifications",
+    ];
+    async function history(table: string) {
+      // Ignore only the operational clock fields; compare all historical values.
+      return JSON.stringify(
+        (await db.query(
+          `select coalesce(jsonb_agg(v order by v::text),'[]') v from (select to_jsonb(t)-'demo_now'-'clock_mode' v from public.${table} t) q`,
+        )).rows[0],
+      );
+    }
+    const beforeClockMigration = await Promise.all(historyTables.map(history));
+    const clockMigration = await Deno.readTextFile(
+      new URL(
+        "../supabase/migrations/20261122081130_m2_server_clock.sql",
+        import.meta.url,
       ),
+    );
+    const seedSource = await Deno.readTextFile(
+      new URL("../supabase/seed_m2.sql", import.meta.url),
+    );
+    assert(
+      clockMigration.replaceAll("\r\n", "\n").trimEnd().endsWith(
+        seedSource.replaceAll("\r\n", "\n").trimEnd(),
+      ),
+      "migration contains exact updated seed helper",
+    );
+    await db.exec(clockMigration);
+    for (const [i, table] of historyTables.entries()) {
+      assert(
+        await history(table) === beforeClockMigration[i],
+        `clock migration preserves ${table}`,
+      );
+    }
+    assert(
+      (await db.query<{ n: number }>(
+        "select count(*)::int n from public.m2_registrations where user_id=$1 and clock_mode='server' and demo_now is null and demo",
+        [legacyDante],
+      )).rows[0].n === 2,
+      "both legacy Dante clocks retired; demo provenance retained",
     );
     for (const [i, id] of [owner, other, staff].entries()) {
       await db.query("insert into auth.users(id) values($1)", [id]);
@@ -120,7 +178,104 @@ Deno.test("M2: PostgreSQL workflow, deadlines, accounting, KRS and RLS", async (
       ]);
       await db.query("select private.m2_seed_dante($1,'MKU102')", [id]);
     }
-    await db.query(
+    assert(
+      (await db.query<{ ok: boolean }>(
+        "select bool_and(clock_mode='server' and demo_now is null and private.m2_now(r)=now()) ok from public.m2_registrations r",
+      )).rows[0].ok,
+      "new and migrated demo data use actual server time",
+    );
+    await login();
+    assert(
+      (await db.query<{ ok: boolean }>(
+        "select (public.m2_snapshot('2026-1')->>'server_now')::timestamptz=now() ok",
+      )).rows[0].ok,
+      "RPC publishes server timestamp, independent of client clock",
+    );
+    await denied(
+      "update public.m2_registrations set clock_mode='fixture',demo_now='2027-01-19 09:00+07'",
+    );
+    await denied("select private.m2_now(r) from public.m2_registrations r");
+    await admin("set time zone 'Pacific/Honolulu'");
+    assert(
+      (await db.query<{ ok: boolean }>(
+        "select bool_and(private.m2_now(r)=now()) ok from public.m2_registrations r",
+      )).rows[0].ok,
+      "server clock independent of connection time zone",
+    );
+    assert(
+      (await db.query<{ ok: boolean }>(
+        "select private.m2_month('2026-12-31 23:30+07',1)='2027-01-31 23:30+07'::timestamptz ok",
+      )).rows[0].ok,
+      "calendar month calculated in Jakarta, not connection time zone",
+    );
+    await db.exec("set time zone 'UTC'");
+    // Reversible, isolated transaction: keep registration closed relative to now.
+    await db.exec("begin");
+    await db.exec(
+      "update public.m2_periods set registration_opens=now()+interval '1 day',registration_closes=now()+interval '2 days' where id='2026-2'",
+    );
+    await login();
+    const spoof = (await db.query<{ v: { ok?: boolean; error?: string } }>(
+      "select public.m2_command('register','2026-2',$1) v",
+      [JSON.stringify({
+        track: "regular",
+        clock_mode: "fixture",
+        demo_now: "2027-01-19T09:00:00+07:00",
+        server_now: "2027-01-19T09:00:00+07:00",
+      })],
+    )).rows[0].v;
+    assert(
+      !spoof.ok && !!spoof.error,
+      "RPC ignores client clock injection; server-closed registration rejected",
+    );
+    await db.exec("rollback");
+    await admin(
+      "update public.m2_registrations set clock_mode='fixture' where user_id=$1",
+      [owner],
+    ).then(
+      () => {
+        throw new Error("fixture without explicit time accepted");
+      },
+      (e) => assert(e.code === "23514", "fixture requires explicit override"),
+    );
+    await admin(
+      "update public.m2_registrations set demo_now=now() where user_id=$1",
+      [owner],
+    ).then(
+      () => {
+        throw new Error("server clock override accepted");
+      },
+      (e) =>
+        assert(e.code === "23514", "server mode cannot retain a frozen time"),
+    );
+    // Explicit clocks only on the synthetic test accounts in this isolated DB.
+    await admin(
+      "update public.m2_registrations set clock_mode='fixture',demo_now='2026-11-15 12:00+07' where user_id=any($1::uuid[])",
+      [[owner, other, staff]],
+    );
+    await clock("2026-11-22T15:00:00+07:00", owner, "2026-1");
+    const november22 = await snapshot();
+    const nextMeeting =
+      november22.events.filter((e: { kind: string; starts_at: string }) =>
+        e.kind === "class" &&
+        new Date(e.starts_at) > new Date(november22.server_now)
+      ).sort((a: { starts_at: string }, b: { starts_at: string }) =>
+        a.starts_at.localeCompare(b.starts_at)
+      )[0];
+    assert(
+      nextMeeting.meeting === 9 &&
+        new Date(nextMeeting.starts_at).toISOString() ===
+          "2026-11-23T01:00:00.000Z",
+      "22 Nov Jakarta selects meeting 9 on 23 Nov at 08:00 WIB",
+    );
+    assert(
+      november22.events.filter((e: { meeting: number; realization: unknown }) =>
+        e.meeting >= 8
+      ).every((e: { realization: unknown }) => e.realization === null),
+      "advancing time never invents meeting realization",
+    );
+    await clock("2026-11-15T12:00:00+07:00", owner, "2026-1");
+    await admin(
       "insert into private.m2_staff select $1,unnest(array['academic','validator','finance','reconcile'])",
       [staff],
     );
@@ -1008,14 +1163,31 @@ Deno.test("M2: PostgreSQL workflow, deadlines, accounting, KRS and RLS", async (
       resolved.rows[0].email === "lecturer@example.test",
       "NIDN resolves only enabled staff",
     );
-    await admin("update private.m2_staff_identities set login_id='112233' where user_id=$1", [lecturer]);
-    const shortNip = await admin("select public.resolve_student_login('112233') as email");
-    assert(shortNip.rows[0].email === "lecturer@example.test", "six-digit NIP resolves authorized staff");
+    await admin(
+      "update private.m2_staff_identities set login_id='112233' where user_id=$1",
+      [lecturer],
+    );
+    const shortNip = await admin(
+      "select public.resolve_student_login('112233') as email",
+    );
+    assert(
+      shortNip.rows[0].email === "lecturer@example.test",
+      "six-digit NIP resolves authorized staff",
+    );
     let invalidNip = false;
-    try { await admin("update private.m2_staff_identities set login_id='12345' where user_id=$1", [lecturer]); }
-    catch (e) { invalidNip = (e as {code: string}).code === '23514'; }
+    try {
+      await admin(
+        "update private.m2_staff_identities set login_id='12345' where user_id=$1",
+        [lecturer],
+      );
+    } catch (e) {
+      invalidNip = (e as { code: string }).code === "23514";
+    }
     assert(invalidNip, "shorter NIP rejected by constraint");
-    await admin("update private.m2_staff_identities set login_id='0221028503' where user_id=$1", [lecturer]);
+    await admin(
+      "update private.m2_staff_identities set login_id='0221028503' where user_id=$1",
+      [lecturer],
+    );
     await login(lecturer);
     const identity = (await db.query<{ v: { login_id: string } }>(
       "select public.m2_staff_identity() v",

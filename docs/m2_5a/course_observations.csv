@@ -1,0 +1,598 @@
+﻿source,page,curriculum,semester,code,name,credits,required,kind,issue
+P1,2,2022,,CSF721,Magang,3,Pilihan,equivalence_report_target,semester_unspecified
+P1,2,2022,,MBK001,Kepemimpinan,2,Pilihan,equivalence_report_target,semester_unspecified
+P1,2,2022,,MBK002,Tanggungjawab,2,Pilihan,equivalence_report_target,semester_unspecified
+P1,2,2022,,MBK003,Keingintahuan,2,Pilihan,equivalence_report_target,semester_unspecified
+P1,2,2022,,MBK004,Inisiatif,2,Pilihan,equivalence_report_target,semester_unspecified
+P1,2,2022,,MBK005,Ketekunan,2,Pilihan,equivalence_report_target,semester_unspecified
+P1,2,2022,,MBK007,Kemampuan Beradaptasi,2,Pilihan,equivalence_report_target,semester_unspecified
+P1,2,2022,,MBK015,Kemampuan Memecahkan Masalah,2,Pilihan,equivalence_report_target,semester_unspecified
+P1,2,2022,,UEU100,"Pendidikan Karakter Unggul (Agama, Kewarganegaraan, Pancasila, Bahasa Indonesia)",8,Wajib,equivalence_report_target,semester_unspecified
+P1,4,2022,1,CSF101,Algoritma dan Pemrograman,3,Wajib,equivalence_report_target,
+P1,4,2022,1,CSF102,Dasar Sistem Informasi,3,Wajib,equivalence_report_target,
+P1,4,2022,1,CSF103,Aljabar Linier dan Matriks,3,Wajib,equivalence_report_target,
+P1,4,2022,1,CSF207,Matematika Diskrit,3,Wajib,equivalence_report_target,
+P1,4,2022,1,UEU101,Bahasa Inggris 1,3,Wajib,equivalence_report_target,
+P1,4,2022,1,UNV114,Pendidikan Agama,2,Wajib,equivalence_report_target,
+P1,4,2022,1,UNV115,Pend. Agama Islam,2,Wajib,equivalence_report_target,
+P1,4,2022,1,UNV116,Pend. Agama Kristen,2,Wajib,equivalence_report_target,
+P1,4,2022,1,UNV117,Pend. Agama Katolik,2,Wajib,equivalence_report_target,
+P1,4,2022,1,UNV118,Pend. Agama Hindu,2,Wajib,equivalence_report_target,
+P1,4,2022,1,UNV119,Pend. Agama Budha,2,Wajib,equivalence_report_target,
+P1,4,2022,1,UNV121,Pendidikan Pancasila,2,Wajib,equivalence_report_target,
+P1,5,2022,2,CIE201,Bahasa Pemrograman,3,Wajib,equivalence_report_target,
+P1,5,2022,2,CIE202,Kalkulus 1,3,Wajib,equivalence_report_target,
+P1,5,2022,2,CSF204,Struktur Data,3,Wajib,equivalence_report_target,
+P1,5,2022,2,CSF205,Organisasi dan Manajemen,3,Wajib,equivalence_report_target,
+P1,5,2022,2,CSF206,Organisasi dan Arsitektur Komputer,3,Wajib,equivalence_report_target,
+P1,5,2022,2,UNV111,Bahasa Indonesia,2,Wajib,equivalence_report_target,
+P1,5,2022,2,UNV113,Pendidikan Kewarganegaraan,2,Wajib,equivalence_report_target,
+P1,6,2022,3,CIE303,Desain dan Analisis Algoritma,3,Wajib,equivalence_report_target,
+P1,6,2022,3,CIE304,Kalkulus 2,3,Wajib,equivalence_report_target,
+P1,6,2022,3,CSF308,Pemrograman Berorientasi Objek,3,Wajib,equivalence_report_target,
+P1,6,2022,3,CSF309,Basis Data,3,Wajib,equivalence_report_target,
+P1,6,2022,3,CSF310,Sistem Operasi,3,Wajib,equivalence_report_target,
+P1,6,2022,3,CSF311,Rekayasa Perangkat Lunak,3,Wajib,equivalence_report_target,
+P1,6,2022,3,UNV211,Kewirausahaan 1,3,Wajib,equivalence_report_target,
+P1,7,2022,4,CIE405,Manajemen Proyek Perangkat Lunak,3,Wajib,equivalence_report_target,
+P1,7,2022,4,CIE406,Keamanan Informasi,3,Wajib,equivalence_report_target,
+P1,7,2022,4,CIE407,Machine Learning,3,Pilihan,equivalence_report_target,
+P1,7,2022,4,CIE408,Arsitektur Berbasis Layanan,3,Pilihan,equivalence_report_target,
+P1,7,2022,4,CIE409,Internet of Things,3,Pilihan,equivalence_report_target,
+P1,7,2022,4,CSF412,Pemrograman Web,3,Wajib,equivalence_report_target,
+P1,7,2022,4,CSF413,Jaringan Komputer,3,Wajib,equivalence_report_target,
+P1,7,2022,4,CSF414,Analisis dan Perancangan Sistem Informasi,3,Wajib,equivalence_report_target,
+P1,7,2022,4,CSF415,Data Warehouse,3,Wajib,equivalence_report_target,
+P1,8,2022,5,CIE510,Kecerdasan Artifisial,3,Wajib,equivalence_report_target,
+P1,8,2022,5,CIE511,Pemrograman Mobile,3,Wajib,equivalence_report_target,
+P1,8,2022,5,CIE512,Kriptografi,3,Wajib,equivalence_report_target,
+P1,8,2022,5,CIE513,Pengolahan Citra,3,Pilihan,equivalence_report_target,
+P1,8,2022,5,CIE514,Jaringan Mobile,3,Pilihan,equivalence_report_target,
+P1,8,2022,5,CIE515,Pengembangan Perangkat Lunak,3,Pilihan,equivalence_report_target,
+P1,8,2022,5,CIE516,Perancangan Aplikasi Mobile,3,Pilihan,equivalence_report_target,
+P1,8,2022,5,CSF516,Statistik,3,Wajib,equivalence_report_target,
+P1,8,2022,5,CSF517,Data Mining,3,Wajib,equivalence_report_target,
+P1,9,2022,6,CIE617,Isu Sosial dan Keprofesian Teknologi Informasi,3,Wajib,equivalence_report_target,
+P1,9,2022,6,CIE618,Arsitektur Enterprise,3,Pilihan,equivalence_report_target,
+P1,9,2022,6,CIE619,Cyber Security,3,Pilihan,equivalence_report_target,
+P1,9,2022,6,CIE620,Mobile Application and Technology,3,Pilihan,equivalence_report_target,
+P1,9,2022,6,CSF618,Metodologi Penelitian,3,Wajib,equivalence_report_target,
+P1,9,2022,6,CSF619,Interaksi Manusia Komputer,3,Wajib,equivalence_report_target,
+P1,9,2022,6,CSF620,Big Data,3,Pilihan,equivalence_report_target,
+P1,9,2022,6,UNV321,Bahasa Inggris 2,3,Pilihan,equivalence_report_target,
+P1,9,2022,6,UNV322,Kewirausahaan 2,3,Pilihan,equivalence_report_target,
+P1,10,2022,7,CIE721,Sistem Basis Data Terdistribusi,3,Wajib,equivalence_report_target,
+P1,10,2022,7,CIE722,Jaringan Komputer lanjut,3,Wajib,equivalence_report_target,
+P1,10,2022,7,CIE723,Kapita Selekta Informatika,3,Wajib,equivalence_report_target,
+P1,10,2022,7,CIE724,Software Quality Assurance,3,Pilihan,equivalence_report_target,
+P1,10,2022,7,CIE725,Game Development,3,Pilihan,equivalence_report_target,
+P1,10,2022,7,CSF722,Seminar Proposal,2,Wajib,equivalence_report_target,
+P1,10,2022,7,UNV411,Bahasa Inggris 3,3,Pilihan,equivalence_report_target,
+P1,10,2022,7,UNV412,Kewirausahaan 3,3,Pilihan,equivalence_report_target,
+P1,11,2022,8,CSF823,Tugas Akhir,6,Wajib,equivalence_report_target,
+P2,1,2022,1,UNV114,Pendidikan Agama,2,Wajib,catalogue,
+P2,1,2022,1,UNV115,Pend. Agama Islam,,Wajib,catalogue,religion_child_credits_blank
+P2,1,2022,1,UNV116,Pend. Agama Kristen,,Wajib,catalogue,religion_child_credits_blank
+P2,1,2022,1,UNV117,Pend. Agama Katolik,,Wajib,catalogue,religion_child_credits_blank
+P2,1,2022,1,UNV118,Pend. Agama Hindu,,Wajib,catalogue,religion_child_credits_blank
+P2,1,2022,1,UNV119,Pend. Agama Budha,,Wajib,catalogue,religion_child_credits_blank
+P2,1,2022,1,UNV121,Pendidikan Pancasila,2,Wajib,catalogue,
+P2,1,2022,1,CSF101,Algoritma dan Pemrograman,3,Wajib,catalogue,
+P2,1,2022,1,CSF102,Dasar Sistem Informasi,3,Wajib,catalogue,
+P2,1,2022,1,CSF103,Aljabar Linier dan Matriks,3,Wajib,catalogue,
+P2,1,2022,1,CSF207,Matematika Diskrit,3,Wajib,catalogue,
+P2,1,2022,1,UEU101,Bahasa Inggris 1,3,Wajib,catalogue,
+P2,2,2022,2,UNV111,Bahasa Indonesia,2,Wajib,catalogue,
+P2,2,2022,2,UNV113,Pendidikan Kewarganegaraan,2,Wajib,catalogue,
+P2,2,2022,2,CIE201,Bahasa Pemrograman,3,Wajib,catalogue,
+P2,2,2022,2,CIE202,Kalkulus 1,3,Wajib,catalogue,
+P2,2,2022,2,CSF204,Struktur Data,3,Wajib,catalogue,
+P2,2,2022,2,CSF205,Organisasi dan Manajemen,3,Wajib,catalogue,
+P2,2,2022,2,CSF206,Organisasi dan Arsitektur Komputer,3,Wajib,catalogue,
+P2,3,2022,3,CIE303,Desain dan Analisis Algoritma,3,Wajib,catalogue,
+P2,3,2022,3,CIE304,Kalkulus 2,3,Wajib,catalogue,
+P2,3,2022,3,CSF308,Pemrograman Berorientasi Objek,3,Wajib,catalogue,
+P2,3,2022,3,CSF309,Basis Data,3,Wajib,catalogue,
+P2,3,2022,3,CSF310,Sistem Operasi,3,Wajib,catalogue,
+P2,3,2022,3,CSF311,Rekayasa Perangkat Lunak,3,Wajib,catalogue,
+P2,3,2022,3,UNV211,Kewirausahaan 1,3,Wajib,catalogue,
+P2,4,2022,4,CIE405,Manajemen Proyek Perangkat Lunak,3,Wajib,catalogue,
+P2,4,2022,4,CIE406,Keamanan Informasi,3,Wajib,catalogue,
+P2,4,2022,4,CSF412,Pemrograman Web,3,Wajib,catalogue,
+P2,4,2022,4,CSF413,Jaringan Komputer,3,Wajib,catalogue,
+P2,4,2022,4,CSF414,Analisis dan Perancangan Sistem Informasi,3,Wajib,catalogue,
+P2,4,2022,4,CSF415,Data Warehouse,3,Wajib,catalogue,
+P2,4,2022,4,CIE407,Machine Learning,3,Pilihan,catalogue,
+P2,4,2022,4,CIE408,Arsitektur Berbasis Layanan,3,Pilihan,catalogue,
+P2,4,2022,4,CIE409,Internet of Things,3,Pilihan,catalogue,
+P2,5,2022,5,CIE510,Kecerdasan Artifisial,3,Wajib,catalogue,
+P2,5,2022,5,CIE511,Pemrograman Mobile,3,Wajib,catalogue,
+P2,5,2022,5,CIE512,Kriptografi,3,Wajib,catalogue,
+P2,5,2022,5,CSF516,Statistik,3,Wajib,catalogue,
+P2,5,2022,5,CSF517,Data Mining,3,Wajib,catalogue,
+P2,5,2022,5,CIE513,Pengolahan Citra,3,Pilihan,catalogue,
+P2,5,2022,5,CIE514,Jaringan Mobile,3,Pilihan,catalogue,
+P2,5,2022,5,CIE515,Pengembangan Perangkat Lunak,3,Pilihan,catalogue,
+P2,5,2022,5,CIE516,Perancangan Aplikasi Mobile,3,Pilihan,catalogue,
+P2,6,2022,6,CIE617,Isu Sosial dan Keprofesian Teknologi Informasi,3,Wajib,catalogue,
+P2,6,2022,6,CSF618,Metodologi Penelitian,3,Wajib,catalogue,
+P2,6,2022,6,CSF619,Interaksi Manusia Komputer,3,Wajib,catalogue,
+P2,6,2022,6,CIE618,Arsitektur Enterprise,3,Pilihan,catalogue,
+P2,6,2022,6,CIE619,Cyber Security,3,Pilihan,catalogue,
+P2,6,2022,6,CIE620,Mobile Application and Technology,3,Pilihan,catalogue,
+P2,6,2022,6,CSF620,Big Data,3,Pilihan,catalogue,
+P2,6,2022,6,UNV321,Bahasa Inggris 2,3,Pilihan,catalogue,
+P2,6,2022,6,UNV322,Kewirausahaan 2,3,Pilihan,catalogue,
+P2,7,2022,7,CSF722,Seminar Proposal,2,Wajib,catalogue,
+P2,7,2022,7,CIE721,Sistem Basis Data Terdistribusi,3,Wajib,catalogue,
+P2,7,2022,7,CIE722,Jaringan Komputer lanjut,3,Wajib,catalogue,
+P2,7,2022,7,CIE723,Kapita Selekta Informatika,3,Wajib,catalogue,
+P2,7,2022,7,CIE724,Software Quality Assurance,3,Pilihan,catalogue,
+P2,7,2022,7,CIE725,Game Development,3,Pilihan,catalogue,
+P2,7,2022,7,UNV411,Bahasa Inggris 3,3,Pilihan,catalogue,
+P2,7,2022,7,UNV412,Kewirausahaan 3,3,Pilihan,catalogue,
+P2,7,2022,8,CSF823,Tugas Akhir,6,Wajib,catalogue,
+P3,2,2012,1,CCT101,Pengantar Teknologi Informasi,2,Wajib,equivalence_report_target,
+P3,2,2012,1,CIA137,Algoritma Pemrograman Dan Laboratorium,3,Wajib,equivalence_report_target,
+P3,2,2012,1,CIM123,Metode Perancangan Program,2,Wajib,equivalence_report_target,
+P3,2,2012,1,ESA132,Toefl 1,2,Wajib,equivalence_report_target,
+P3,2,2012,1,ESA141,Motivasi Usaha,1,Wajib,equivalence_report_target,
+P3,2,2012,1,ESA147,Kalkulus 1 (Dasar),3,Wajib,equivalence_report_target,
+P3,2,2012,1,ESA151,Aljabar Linier Dan Matriks,3,Wajib,equivalence_report_target,
+P3,2,2012,1,ESA152,Matematika Diskrit,3,Wajib,equivalence_report_target,
+P3,3,2012,2,CCS220,Struktur Data,4,Wajib,equivalence_report_target,
+P3,3,2012,2,CIA420,Artificial Intelegence,3,Wajib,equivalence_report_target,
+P3,3,2012,2,CIL230,Algoritma Lanjut,3,Wajib,equivalence_report_target,
+P3,3,2012,2,CIL301,Logika Matematika,3,Wajib,equivalence_report_target,
+P3,3,2012,2,ESA113,Bahasa Indonesia,2,Wajib,equivalence_report_target,
+P3,3,2012,2,ESA133,Toefl 2,2,Wajib,equivalence_report_target,
+P3,3,2012,2,ESA148,Kalkulus 2 (Lanjut),3,Wajib,equivalence_report_target,
+P3,4,2012,3,CCR117,Rekayasa Perangkat Lunak,3,Wajib,equivalence_report_target,
+P3,4,2012,3,CCS111,Sistem Basis Data,4,Wajib,equivalence_report_target,
+P3,4,2012,3,CIO225,Organisasi Dan Arsitektur Komputer,3,Wajib,equivalence_report_target,
+P3,4,2012,3,CIS210,Sistem Informasi,3,Wajib,equivalence_report_target,
+P3,4,2012,3,ESA103,Pendidikan Kewarganegaraan Dan Pancasila,3,Wajib,equivalence_report_target,
+P3,4,2012,3,ESA153,Statistik 1,3,Wajib,equivalence_report_target,
+P3,5,2012,4,CCJ121,Jaringan Komputer,3,Wajib,equivalence_report_target,
+P3,5,2012,4,CIA230,Analisis Peranc. Sistem,3,Wajib,equivalence_report_target,
+P3,5,2012,4,CIA233,Aplikasi Intelegensi Buatan,3,Pilihan,equivalence_report_target,
+P3,5,2012,4,CIB126,Pemrograman Berorientasi Obyek,4,Wajib,equivalence_report_target,
+P3,5,2012,4,CIK235,Keamanan Sistem Operasi,3,Pilihan,equivalence_report_target,
+P3,5,2012,4,CIM226,Metode Numerik,3,Wajib,equivalence_report_target,
+P3,5,2012,4,CIS236,Perancangan Sistem Mobile,3,Pilihan,equivalence_report_target,
+P3,5,2012,4,CIW231,Wireless/Mobile Computing Dan Satelit,3,Pilihan,equivalence_report_target,
+P3,5,2012,4,ESA155,Statistik 2,3,Wajib,equivalence_report_target,
+P3,7,2012,5,CCP119,Pemograman Berbasis Web,3,Wajib,equivalence_report_target,
+P3,7,2012,5,CCS113,Sistem Operasi,4,Wajib,equivalence_report_target,
+P3,7,2012,5,CIB309,Perancangan Sistem Berbasis Obyek,4,Wajib,equivalence_report_target,
+P3,7,2012,5,CIJ340,Jaringan Komputer Lanjut,3,Pilihan,equivalence_report_target,
+P3,7,2012,5,CIK510,Keamanan E-Commerce,3,Pilihan,equivalence_report_target,
+P3,7,2012,5,CIS131,Sistem Informasi Enterprise,3,Wajib,equivalence_report_target,
+P3,7,2012,5,CIS490,Sistem Pakar,3,Pilihan,equivalence_report_target,
+P3,7,2012,5,CIS511,Software Process,3,Pilihan,equivalence_report_target,
+P3,7,2012,5,ESA116,Agama Islam,2,Wajib,equivalence_report_target,
+P3,7,2012,5,ESA117,Agama Kristen,2,Wajib,equivalence_report_target,
+P3,7,2012,5,ESA118,Agama Katolik,2,Wajib,equivalence_report_target,
+P3,7,2012,5,ESA119,Agama Hindu,2,Wajib,equivalence_report_target,
+P3,7,2012,5,ESA120,Agama Budha,2,Wajib,equivalence_report_target,
+P3,7,2012,5,ESA233,Pendidikan Agama,2,Wajib,equivalence_report_target,
+P3,9,2012,6,CCI403,Interaksi Manusia Komputer,3,Wajib,equivalence_report_target,
+P3,9,2012,6,CIB611,Perancangan Sistem Berbasis Komponen,4,Wajib,equivalence_report_target,
+P3,9,2012,6,CIC520,Computer Forensics,3,Pilihan,equivalence_report_target,
+P3,9,2012,6,CID610,Disaster Recovery Planning,3,Pilihan,equivalence_report_target,
+P3,9,2012,6,CIF416,Fuzzy Logic,3,Pilihan,equivalence_report_target,
+P3,9,2012,6,CIJ205,Pemrograman Java,3,Wajib,equivalence_report_target,
+P3,9,2012,6,CIJ611,Pemorgraman Java Lanjut,3,Pilihan,equivalence_report_target,
+P3,9,2012,6,CIK440,Keamanan Jaringan,3,Pilihan,equivalence_report_target,
+P3,9,2012,6,CIM430,Mobile Computing,3,Wajib,equivalence_report_target,
+P3,9,2012,6,CIM521,Multimedia Mobile Programming,3,Pilihan,equivalence_report_target,
+P3,9,2012,6,CIN460,Neural Network,3,Pilihan,equivalence_report_target,
+P3,9,2012,6,CIT342,Terapan Jaringan Komputer,3,Pilihan,equivalence_report_target,
+P3,9,2012,6,ESA142,Kewirausahaan,2,Wajib,equivalence_report_target,
+P3,10,2012,7,CCH331,Hak Kepemilikan Intelektual,3,Wajib,equivalence_report_target,
+P3,10,2012,7,CCM401,Metode Penelitian,2,Wajib,equivalence_report_target,
+P3,10,2012,7,CCR314,Riset Operasional,2,Wajib,equivalence_report_target,
+P3,10,2012,7,CIK410,Kerja Praktek,2,Wajib,equivalence_report_target,
+P3,10,2012,7,CIK415,Kapita Selekta Informatika,3,Wajib,equivalence_report_target,
+P3,10,2012,7,CIM425,Manajemen Proyek Perangkat Lunak,3,Wajib,equivalence_report_target,
+P3,10,2012,7,CIS412,Seminar Hasil Ta,2,Wajib,equivalence_report_target,
+P3,10,2012,7,ESA134,Business English,2,Wajib,equivalence_report_target,
+P3,11,2012,8,CCK405,Kecakapan Antarpersonal (Interpersonal Skill),2,Wajib,equivalence_report_target,
+P3,11,2012,8,CIT500,Tugas Akhir,6,Wajib,equivalence_report_target,
+P3,13,2012,10,CIA138,Praktek Algoritma & Pemrograman,1,Wajib,equivalence_report_target,semester_10_review
+P3,13,2012,10,IEU101,Pendidikan Agama,2,Wajib,equivalence_report_target,semester_10_review
+P3,13,2012,10,IEU102,Pendidikan Pancasila,2,Wajib,equivalence_report_target,semester_10_review
+P3,13,2012,10,IEU103,Pendidikan Kewarganegaraan,2,Wajib,equivalence_report_target,semester_10_review
+P3,13,2012,10,IEU108,Kewirausahaan,2,Wajib,equivalence_report_target,semester_10_review
+P3,13,2012,10,IEU109,Bahasa Inggris 1,2,Wajib,equivalence_report_target,semester_10_review
+P3,13,2012,10,IEU110,Bahasa Inggris 2,2,Wajib,equivalence_report_target,semester_10_review
+P3,13,2012,10,IEU111,Bahasa Inggris 3,2,Wajib,equivalence_report_target,semester_10_review
+P3,13,2012,10,IEU113,Bahasa Indonesia,2,Wajib,equivalence_report_target,semester_10_review
+P3,13,2012,10,IEU116,Agama Islam,2,Wajib,equivalence_report_target,semester_10_review
+P3,13,2012,10,IEU117,Agama Kristen,2,Wajib,equivalence_report_target,semester_10_review
+P3,13,2012,10,IEU118,Agama Katolik,2,Wajib,equivalence_report_target,semester_10_review
+P3,13,2012,10,IEU122,Bahasa Inggris 1,2,Wajib,equivalence_report_target,semester_10_review
+P3,13,2012,10,IEU125,Kewirausahaan,3,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,IEU127,Bahasa Inggris 1 (Remedial),2,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,IEU130,Bahasa Inggris 2,2,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,IEU132,Toefl 1,2,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,IEU133,Toefl 2,2,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,IEU134,Business English,2,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,IEU141,Motivasi Usaha,1,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,IEU142,Kewirausahaan,2,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,INF101,Kalkulus 1,3,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,INF104,Fisika 2,3,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,INF105,Fisika 1,3,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,INF107,Logika Dan Algoritma,4,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,INF108,Pemrograman C,3,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,INF109,Pemrograman Pascal,3,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,INF112,Pemrograman Terstruktur,4,Wajib,equivalence_report_target,semester_10_review
+P3,14,2012,10,INF113,Konsep Teknologi,2,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF114,Statistik I (Deskriptif),2,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF116,Algoritma Dan Pemrograman Iii (C),3,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF118,Struktur Data,4,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF119,Algoritma Dan Pemrograman,4,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF120,Pemrograman Terstruktur,2,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF121,Pemrograman Visual,3,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF122,Pemrograman Berorientasi Object,3,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF123,Metode Perancangan Program,2,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF126,Pemrograman Berorientasi Objek,2,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF128,Prakt. Pemrograman Berorientasi Objek,1,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF130,Pengantar Teknologi Informasi,2,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF131,Sistem Informasi Enterprise,3,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF132,Kecakapan Antarpersonal,2,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF135,Algoritma Dan Pemrograman,3,Wajib,equivalence_report_target,semester_10_review
+P3,15,2012,10,INF137,Algoritma Dan Pemrograman,2,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF138,Prakt. Algoritma Dan Pemrograman,1,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF201,Statistik Ii (Probabilitas),2,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF202,Peminatan Bisnis I,3,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF203,Kalkulus Ii,3,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF204,Metoda Numerik,3,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF205,Organisasi Komputer,3,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF206,Matematika Diskrit,3,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF207,Sistem Operasi,4,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF208,Pengantar Arsitektur Komputer,3,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF209,Sistem Basis Data,4,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF210,Sistem Informasi,3,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF211,Pemrograman Lanjut (Dbase/Foxpro),2,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF212,Sistem Berkas,3,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF213,Aljabar Linier Dan Matriks,3,Wajib,equivalence_report_target,semester_10_review
+P3,16,2012,10,INF214,Analisis Dan Perancangan Sis. Informasi,3,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF216,E-Commerce,2,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF217,Pemrograman Lanjut (Dbase/Foxpro),3,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF218,Peminatan Bisnis Ii,3,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF221,Kalkulus Lanjut,3,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF222,Algoritma Lanjut,3,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF223,English Conversation,2,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF224,Prakt. Algoritma Lanjut,1,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF225,Organisasi Dan Arsitektur Komputer,3,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF226,Metode Numerik,2,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF227,Prakt. Metode Numerik,1,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF228,Kalkulus Dasar,2,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF230,Algoritma Lanjut,2,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF231,Wireless Mobile Computing & Satelite,3,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF232,Software Quality Assurance,3,Wajib,equivalence_report_target,semester_10_review
+P3,17,2012,10,INF233,Aplikasi Intelegensi Buatan,3,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF301,Logika Matematika,3,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF302,Riset Operasional,2,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF304,Peminatan Bisnis Iii,2,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF305,Jaringan Komputer,3,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF307,Interaksi Manusia Dan Komputer,3,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF309,Rekayasa Perangkat Lunak,4,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF310,Teori Otomata,3,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF312,Software Proyek I,4,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF316,Cyber Law,2,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF317,Web Design,3,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF318,Computer Security,3,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF319,Teknik Kompilasi,3,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF320,Pemrograman Berbasis Web,3,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF322,Perancangan Sistem Berbasis Objek,2,Wajib,equivalence_report_target,semester_10_review
+P3,18,2012,10,INF323,Fisika,3,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF325,Client Server Software Project,4,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF326,N-Tier Software Project,4,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF327,Sistem Basis Data,2,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF328,Analisis Dan Perancangan Sistem,2,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF329,Prakt. Sistem Basis Data,2,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF330,Prakt. Analisis Dan Perancangan Sistem,1,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF336,Sistem Penunjang Keputusan,3,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF337,Software Requirement/Specification,3,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF340,Jaringan Komputer Lanjut,3,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF341,Prakt. Datamining/Data Warehouse,3,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF342,Terapan Jaringan,3,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF343,Prakt. Jaringan Komputer Lanjut,1,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF344,Software Process,3,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF401,Komputer Grafik,4,Wajib,equivalence_report_target,semester_10_review
+P3,19,2012,10,INF402,Komputer Grafis,3,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF403,Metode Penelitian,2,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF404,Hak Kepemilikan Intelektual,3,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF405,Perilaku Organisasi,3,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF406,Sistem Basis Data Lanjut,3,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF407,Software Proyek Ii,4,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF410,Kerja Praktek,2,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF412,Seminar Hasil Tugas Akhir,2,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF415,Kapita Selecta Informatika,3,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF416,Fuzzy Logic,3,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF420,Artificial Intellegence,3,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF425,Manajemen Proyek Perangkat Lunak,3,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF440,Computer Security,3,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF455,Information Economics,3,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF460,Neural Network,3,Wajib,equivalence_report_target,semester_10_review
+P3,20,2012,10,INF465,Datamining/Data Warehouse,3,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,INF470,Executive Information System,3,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,INF490,Sistem Pakar,3,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,INF500,Tugas Akhir,6,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,KMI409,Tugas Akhir,6,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,KMP101,Pengantar Teknologi Informasi,2,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,KMP103,Statistik Deskriptif,2,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,KMP104,Statistik Probabilitas,2,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,KMP105,Pemrograman Visual,2,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,KMP106,Prakt. Pemrograman Visual,1,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,KMP107,Aljabar Linier Dan Matriks,3,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,KMP108,Prakt. Pemrograman Visual,2,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,KMP109,Web Design,2,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,KMP110,Prakt. Web Design,1,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,KMP111,Sistem Basis Data,2,Wajib,equivalence_report_target,semester_10_review
+P3,21,2012,10,KMP112,Prakt. Sistem Basis Data,2,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP113,Sistem Operasi,2,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP114,Prakt. Sistem Operasi,2,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP115,Perancangan Sistem Berbasis Objek,3,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP117,Rekayasa Perangkat Lunak,3,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP119,Pemrograman Berbasis Web,2,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP120,Prakt. Pemrograman Berbasis Web,1,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP121,Jaringan Komputer,2,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP122,Prakt. Jaringan Komputer,1,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP129,Akuntansi Dasar,3,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP131,Hak Kepemilikan Intelektual,2,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP201,Sistem Informasi Akuntansi,3,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP205,Pemrograman Java,2,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP206,Prakt. Pemrograman Java,1,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP210,Pemrograman Berorientasi Obyek,2,Wajib,equivalence_report_target,semester_10_review
+P3,22,2012,10,KMP212,Prakt. Pemrograman Berorientasi Obyek,2,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,KMP216,E-Commerce,2,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,KMP220,Struktur Data,4,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,KMP302,Audit Sistem Informasi,3,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,KMP306,Sistem Basis Data Lanjut,3,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,KMP309,Perancangan Sistem Berbasis Objek,2,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,KMP310,Perancangan Sistem Berorientasi Obyek,2,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,KMP311,Prakt. Perancangan Sistem Berbasis Objek,1,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,KMP313,Komputer Grafis,3,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,KMP314,Riset Operasional,2,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,KMP331,Hak Kepemilikan Intelektual,3,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,KMP401,Metode Penelitian,2,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,KMP402,Akuntansi Biaya,3,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,KMP403,Interaksi Manusia Dan Komputer,3,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,LIA000,B.Inggris Matrikulasi,0,Wajib,equivalence_report_target,semester_10_review
+P3,23,2012,10,PIL001,-,3,Wajib,equivalence_report_target,semester_10_review;placeholder_name
+P3,24,2012,10,PIL002,-,3,Wajib,equivalence_report_target,semester_10_review;placeholder_name
+P3,24,2012,10,PIL003,-,3,Wajib,equivalence_report_target,semester_10_review;placeholder_name
+P3,24,2012,10,PIL004,-,3,Wajib,equivalence_report_target,semester_10_review;placeholder_name
+P3,24,2012,10,TKF103,Kalkulus I,2,Wajib,equivalence_report_target,semester_10_review
+P3,24,2012,10,TKF107,Struktur Data,4,Wajib,equivalence_report_target,semester_10_review
+P3,24,2012,10,TKF109,Peng. Bisnis Sistem Analis & Desain,3,Wajib,equivalence_report_target,semester_10_review
+P3,24,2012,10,TKF111,Sistem Otomatisasi Perkantoran,3,Wajib,equivalence_report_target,semester_10_review
+P3,24,2012,10,TKF208,Sistem Berkas,3,Wajib,equivalence_report_target,semester_10_review
+P3,24,2012,10,TNK101,Konsep Teknologi,2,Wajib,equivalence_report_target,semester_10_review
+P3,24,2012,10,UMT151,Aljabar Linear,3,Wajib,equivalence_report_target,semester_10_review
+P4,2,2017,,CIA230,Analisa Dan Perancangan Sistem Informasi,3,Wajib,equivalence_report_target,semester_unspecified
+P4,2,2017,,CSR500,Tugas Akhir 1,2,Pilihan,equivalence_report_target,semester_unspecified
+P4,2,2017,,CST501,Tugas Akhir 2,6,Pilihan,equivalence_report_target,semester_unspecified
+P4,3,2017,1,CCA110,Algoritma,3,Wajib,equivalence_report_target,
+P4,3,2017,1,CCD110,Dasar Sistem Informasi,3,Wajib,equivalence_report_target,
+P4,3,2017,1,CCM110,Matematika Diskrit,3,Wajib,equivalence_report_target,
+P4,3,2017,1,CCO110,Organisasi Dan Manajemen,3,Wajib,equivalence_report_target,
+P4,3,2017,1,ESA113,Bahasa Indonesia,2,Wajib,equivalence_report_target,
+P4,3,2017,1,ESA132,Toefl 1,2,Wajib,equivalence_report_target,
+P4,3,2017,1,ESA151,Aljabar Linier Dan Matriks,3,Wajib,equivalence_report_target,
+P4,5,2017,2,CCO120,Organisasi Dan Arsitektur Komputer,3,Wajib,equivalence_report_target,
+P4,5,2017,2,CCS120,Struktur Data,4,Wajib,equivalence_report_target,
+P4,5,2017,2,CCS222,Desain Dan Analisa Algoritma,3,Wajib,equivalence_report_target,
+P4,5,2017,2,CIO220,Bahasa Pemrograman,3,Wajib,equivalence_report_target,
+P4,5,2017,2,ESA116,Agama Islam,2,Pilihan,equivalence_report_target,
+P4,5,2017,2,ESA117,Agama Kristen,2,Pilihan,equivalence_report_target,
+P4,5,2017,2,ESA118,Agama Katolik,2,Pilihan,equivalence_report_target,
+P4,5,2017,2,ESA119,Agama Hindu,2,Pilihan,equivalence_report_target,
+P4,5,2017,2,ESA120,Agama Budha,2,Pilihan,equivalence_report_target,
+P4,5,2017,2,ESA133,Toefl 2,2,Wajib,equivalence_report_target,
+P4,5,2017,2,ESA147,Kalkulus 1,3,Wajib,equivalence_report_target,
+P4,5,2017,2,ESA233,Pendidikan Agama,2,Wajib,equivalence_report_target,
+P4,6,2017,3,CCB210,Basis Data,4,Wajib,equivalence_report_target,
+P4,6,2017,3,CCP210,Pemrograman Berorientasi Objek,4,Wajib,equivalence_report_target,
+P4,6,2017,3,CCR210,Rekayasa Perangkat Lunak,3,Wajib,equivalence_report_target,
+P4,6,2017,3,CCS210,Sistem Operasi,3,Wajib,equivalence_report_target,
+P4,6,2017,3,ESA104,Pendidikan Pancasila,2,Wajib,equivalence_report_target,
+P4,6,2017,3,ESA141,Motivasi Usaha,1,Wajib,equivalence_report_target,
+P4,6,2017,3,ESA148,Kalkulus 2,3,Wajib,equivalence_report_target,
+P4,7,2017,4,CCA220,Analisa Dan Perancangan Sistem Informasi,3,Wajib,equivalence_report_target,
+P4,7,2017,4,CCJ123,Dasar Pengembangan Perangkat Lunak,3,Wajib,equivalence_report_target,
+P4,7,2017,4,CCJ220,Jaringan Komputer,3,Wajib,equivalence_report_target,
+P4,7,2017,4,CCP220,Pemrograman Web,3,Wajib,equivalence_report_target,
+P4,7,2017,4,CKI121,Keamanan Informasi,3,Pilihan,equivalence_report_target,
+P4,7,2017,4,COP431,Rekayasa Kebutuhan Pengembangan Aplikasi Mobile,3,Pilihan,equivalence_report_target,
+P4,7,2017,4,ESA101,Pendidikan Kewarganegaraan,2,Wajib,equivalence_report_target,
+P4,7,2017,4,ESA142,Kewirausahaan,2,Wajib,equivalence_report_target,
+P4,8,2017,5,CIB123,Kriptografi,3,Wajib,equivalence_report_target,
+P4,8,2017,5,CIB125,Database Objek Terdistribusi,4,Wajib,equivalence_report_target,
+P4,8,2017,5,CMJ240,Jaringan Mobile,3,Pilihan,equivalence_report_target,
+P4,8,2017,5,CPA560,Perancangan Aplikasi Mobile,3,Pilihan,equivalence_report_target,
+P4,8,2017,5,CTD101,Teknologi Digital,3,Wajib,equivalence_report_target,
+P4,8,2017,5,ESA134,Business English,2,Wajib,equivalence_report_target,
+P4,8,2017,5,ESA310,Statistik,3,Wajib,equivalence_report_target,
+P4,9,2017,6,CCI320,Interaksi Manusia Komputer,3,Wajib,equivalence_report_target,
+P4,9,2017,6,CCM401,Metodologi Penelitian,2,Wajib,equivalence_report_target,
+P4,9,2017,6,CIM430,Pemrograman Mobile,3,Wajib,equivalence_report_target,
+P4,9,2017,6,CMJ251,Manajemen Jaringan Mobile,3,Pilihan,equivalence_report_target,
+P4,9,2017,6,CPD121,Pemrosesan Data Tersebar,4,Wajib,equivalence_report_target,
+P4,9,2017,6,CPL230,Pengembangan Perangkat Lunak,3,Wajib,equivalence_report_target,
+P4,9,2017,6,CQI611,Arsitektur Berbasis Layanan,3,Pilihan,equivalence_report_target,
+P4,10,2017,7,CCI410,Isu Sosial Dan Keprofesian Teknologi Informasi,3,Wajib,equivalence_report_target,
+P4,10,2017,7,CIJ340,Jaringan Komputer Lanjut Dan Lab,3,Wajib,equivalence_report_target,
+P4,10,2017,7,CIM425,Manajemen Proyek Perangkat Lunak,3,Wajib,equivalence_report_target,
+P4,10,2017,7,CIS224,Kecerdasan Buatan,3,Wajib,equivalence_report_target,
+P4,10,2017,7,CIT500,Tugas Akhir 1,2,Wajib,equivalence_report_target,
+P4,10,2017,7,CNK311,Keandalan Pengiriman Data,3,Pilihan,equivalence_report_target,
+P4,10,2017,7,CRI562,Validasi Perangkat Lunak Mobile,3,Pilihan,equivalence_report_target,
+P4,10,2017,7,CSK400,Kerja Praktek,2,Wajib,equivalence_report_target,
+P4,11,2017,8,CIK415,Kapita Selekta Informatika,3,Wajib,equivalence_report_target,
+P4,11,2017,8,CIP311,Perusahaan Virtual,2,Wajib,equivalence_report_target,
+P4,11,2017,8,CIT501,Tugas Akhir 2,6,Wajib,equivalence_report_target,
+P5,3,2019,,CTI322,Kuliah Kerja Nyata,3,Wajib,equivalence_report_target,semester_unspecified
+P5,3,2019,,MBK001,Kepemimpinan,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,3,2019,,MBK002,Tanggungjawab,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,3,2019,,MBK003,Keingintahuan,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,3,2019,,MBK004,Inisiatif,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,3,2019,,MBK005,Ketekunan,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,3,2019,,MBK006,Kemampuan Bekerjasama,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,3,2019,,MBK007,Kemampuan Beradaptasi,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,3,2019,,MBK008,Kedisiplinan,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,3,2019,,MBK009,Kemampuan Berkomunikasi,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,3,2019,,MBK010,Kemampuan Berpikir Kritis,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,3,2019,,MBK011,Kemampuan Berpikir Analitis,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,3,2019,,MBK012,Kreativitas,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,3,2019,,MBK013,Kemampuan Literasi Baru (Literasi Data Digital),2,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,MBK014,Kemampuan Manajemen Diri,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,MBK015,Kemampuan Memecahkan Masalah,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,MBK016,Latihan Bela Negara,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,MBK100,Modul Nusantara,4,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,UEU123,Modul Nusantara,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,UNV111,Bahasa Indonesia,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,UNV112,Bahasa Inggris 1,3,Wajib,equivalence_report_target,semester_unspecified
+P5,4,2019,,UNV113,Pendidikan Kewarganegaraan,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,UNV114,Pendidikan Agama,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,UNV115,Pend. Agama Islam,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,UNV116,Pend. Agama Kristen,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,UNV117,Pend. Agama Katolik,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,UNV118,Pend. Agama Hindu,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,UNV119,Pend. Agama Budha,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,4,2019,,UNV121,Pendidikan Pancasila,2,Pilihan,equivalence_report_target,semester_unspecified
+P5,5,2019,1,CCC110,Algoritma,3,Wajib,equivalence_report_target,
+P5,5,2019,1,CCE110,Dasar Sistem Informasi,3,Wajib,equivalence_report_target,
+P5,5,2019,1,CCM111,Aljabar Linier dan Matriks,3,Wajib,equivalence_report_target,
+P5,5,2019,1,UEU100,"Pendidikan Karakter Unggul (Agama, Kewarganegaraan, Pancasila, Bahasa Indonesia)",8,Wajib,equivalence_report_target,
+P5,5,2019,1,UEU101,Bahasa Inggris 1,3,Wajib,equivalence_report_target,
+P5,6,2019,2,CCC120,Struktur Data,3,Wajib,equivalence_report_target,
+P5,6,2019,2,CCG120,Organisasi dan Manajemen,3,Wajib,equivalence_report_target,
+P5,6,2019,2,CCI120,Organisasi dan Arsitektur Komputer,3,Wajib,equivalence_report_target,
+P5,6,2019,2,CCM110,Matematika Diskrit,3,Wajib,equivalence_report_target,
+P5,6,2019,2,CTI120,Kalkulus 1,3,Wajib,equivalence_report_target,
+P5,6,2019,2,CTI121,Desain dan Analisa Algoritma,3,Wajib,equivalence_report_target,
+P5,7,2019,3,CCD211,Basis Data,3,Wajib,equivalence_report_target,
+P5,7,2019,3,CCI210,Sistem Operasi,3,Wajib,equivalence_report_target,
+P5,7,2019,3,CCS210,Rekayasa Perangkat Lunak,3,Wajib,equivalence_report_target,
+P5,7,2019,3,CTI210,Bahasa Pemograman,3,Wajib,equivalence_report_target,
+P5,7,2019,3,CTI211,Pemograman Berorientasi Objek,3,Wajib,equivalence_report_target,
+P5,7,2019,3,CTI212,Kalkulus 2,3,Wajib,equivalence_report_target,
+P5,7,2019,3,UNV211,Kewirausahaan 1,3,Wajib,equivalence_report_target,
+P5,8,2019,4,CCC220,Pemrograman Web,3,Wajib,equivalence_report_target,
+P5,8,2019,4,CCI220,Jaringan Komputer,3,Wajib,equivalence_report_target,
+P5,8,2019,4,CCS220,Analisis dan Perancangan Sistem Informasi,3,Wajib,equivalence_report_target,
+P5,8,2019,4,CTI220,Pengembangan Perangkat Lunak,3,Wajib,equivalence_report_target,
+P5,8,2019,4,CTI311,Data Mining,3,Wajib,equivalence_report_target,
+P5,8,2019,4,PTI410,Big Data,3,Pilihan,equivalence_report_target,
+P5,8,2019,4,PTI411,Machine Learning,3,Pilihan,equivalence_report_target,
+P5,8,2019,4,PTI412,Internet of Thing,3,Pilihan,equivalence_report_target,
+P5,8,2019,4,PTI413,Teori Graph,3,Pilihan,equivalence_report_target,
+P5,8,2019,4,PTI414,Arsitektur Berbasis Layanan,3,Pilihan,equivalence_report_target,
+P5,9,2019,5,CCS201,Statistik,3,Wajib,equivalence_report_target,
+P5,9,2019,5,CSD310,Data Warehouse,3,Wajib,equivalence_report_target,
+P5,9,2019,5,CTI310,Teknologi Digital,3,Wajib,equivalence_report_target,
+P5,9,2019,5,CTI312,Kriptografi,3,Wajib,equivalence_report_target,
+P5,9,2019,5,CTI313,Database Objek Terdistribusi,3,Wajib,equivalence_report_target,
+P5,9,2019,5,PTI510,Jaringan Mobile,3,Pilihan,equivalence_report_target,
+P5,9,2019,5,PTI511,Perancangan Aplikasi Mobile,3,Pilihan,equivalence_report_target,
+P5,9,2019,5,PTI512,Keamanan Informasi,3,Pilihan,equivalence_report_target,
+P5,9,2019,5,PTI513,Rekayasa Kebutuhan Pengembangan Aplikasi Mobile,3,Pilihan,equivalence_report_target,
+P5,9,2019,5,PTI514,Pengembangan Proyek Perangkat Lunak,3,Pilihan,equivalence_report_target,
+P5,10,2019,6,CTI320,Interaksi Manusia Komputer,3,Wajib,equivalence_report_target,
+P5,10,2019,6,CTI321,Metodologi Penelitian,3,Wajib,equivalence_report_target,
+P5,10,2019,6,CTI421,Isu Sosial dan Keprofesian Teknologi Informasi,3,Wajib,equivalence_report_target,
+P5,10,2019,6,PTI610,Pemograman Mobile,3,Pilihan,equivalence_report_target,
+P5,10,2019,6,PTI611,Pemrosesan Data Tersebar,3,Pilihan,equivalence_report_target,
+P5,10,2019,6,PTI612,Manajemen Proyek Perangkat Lunak,3,Pilihan,equivalence_report_target,
+P5,10,2019,6,PTI613,Knowledge Warehouse,3,Pilihan,equivalence_report_target,
+P5,10,2019,6,PTI614,Basis Data Lanjut,3,Pilihan,equivalence_report_target,
+P5,10,2019,6,UNV321,Bahasa Inggris 2,3,Wajib,equivalence_report_target,
+P5,10,2019,6,UNV322,Kewirausahaan 2,3,Wajib,equivalence_report_target,
+P5,11,2019,7,CTI410,Kecerdasan Buatan,3,Wajib,equivalence_report_target,
+P5,11,2019,7,CTI411,Perusahaan Virtual,3,Wajib,equivalence_report_target,
+P5,11,2019,7,CTI412,Jaringan Komputer lanjut dan Lab,3,Wajib,equivalence_report_target,
+P5,11,2019,7,CTI413,Magang,3,Wajib,equivalence_report_target,
+P5,11,2019,7,CTI414,Seminar Proposal,2,Wajib,equivalence_report_target,
+P5,11,2019,7,CTI420,Kapita Selekta Informatika,3,Wajib,equivalence_report_target,
+P5,11,2019,7,UNV411,Bahasa Inggris 3,3,Pilihan,equivalence_report_target,
+P5,11,2019,7,UNV412,Kewirausahaan 3,3,Pilihan,equivalence_report_target,
+P5,12,2019,8,CTI422,Tugas Akhir,6,Wajib,equivalence_report_target,
+P6,2,2022,,CSF721,Magang,3,Pilihan,equivalence_report_target,semester_unspecified
+P6,2,2022,,MBK001,Kepemimpinan,2,Pilihan,equivalence_report_target,semester_unspecified
+P6,2,2022,,MBK002,Tanggungjawab,2,Pilihan,equivalence_report_target,semester_unspecified
+P6,2,2022,,MBK003,Keingintahuan,2,Pilihan,equivalence_report_target,semester_unspecified
+P6,2,2022,,MBK004,Inisiatif,2,Pilihan,equivalence_report_target,semester_unspecified
+P6,2,2022,,MBK005,Ketekunan,2,Pilihan,equivalence_report_target,semester_unspecified
+P6,2,2022,,MBK007,Kemampuan Beradaptasi,2,Pilihan,equivalence_report_target,semester_unspecified
+P6,2,2022,,MBK015,Kemampuan Memecahkan Masalah,2,Pilihan,equivalence_report_target,semester_unspecified
+P6,2,2022,,UEU100,"Pendidikan Karakter Unggul (Agama, Kewarganegaraan, Pancasila, Bahasa Indonesia)",8,Wajib,equivalence_report_target,semester_unspecified
+P6,4,2022,1,CSF101,Algoritma dan Pemrograman,3,Wajib,equivalence_report_target,
+P6,4,2022,1,CSF102,Dasar Sistem Informasi,3,Wajib,equivalence_report_target,
+P6,4,2022,1,CSF103,Aljabar Linier dan Matriks,3,Wajib,equivalence_report_target,
+P6,4,2022,1,CSF207,Matematika Diskrit,3,Wajib,equivalence_report_target,
+P6,4,2022,1,UEU101,Bahasa Inggris 1,3,Wajib,equivalence_report_target,
+P6,4,2022,1,UNV114,Pendidikan Agama,2,Wajib,equivalence_report_target,
+P6,4,2022,1,UNV115,Pend. Agama Islam,2,Wajib,equivalence_report_target,
+P6,4,2022,1,UNV116,Pend. Agama Kristen,2,Wajib,equivalence_report_target,
+P6,4,2022,1,UNV117,Pend. Agama Katolik,2,Wajib,equivalence_report_target,
+P6,4,2022,1,UNV118,Pend. Agama Hindu,2,Wajib,equivalence_report_target,
+P6,4,2022,1,UNV119,Pend. Agama Budha,2,Wajib,equivalence_report_target,
+P6,4,2022,1,UNV121,Pendidikan Pancasila,2,Wajib,equivalence_report_target,
+P6,5,2022,2,CIE201,Bahasa Pemrograman,3,Wajib,equivalence_report_target,
+P6,5,2022,2,CIE202,Kalkulus 1,3,Wajib,equivalence_report_target,
+P6,5,2022,2,CSF204,Struktur Data,3,Wajib,equivalence_report_target,
+P6,5,2022,2,CSF205,Organisasi dan Manajemen,3,Wajib,equivalence_report_target,
+P6,5,2022,2,CSF206,Organisasi dan Arsitektur Komputer,3,Wajib,equivalence_report_target,
+P6,5,2022,2,UNV111,Bahasa Indonesia,2,Wajib,equivalence_report_target,
+P6,5,2022,2,UNV113,Pendidikan Kewarganegaraan,2,Wajib,equivalence_report_target,
+P6,6,2022,3,CIE303,Desain dan Analisis Algoritma,3,Wajib,equivalence_report_target,
+P6,6,2022,3,CIE304,Kalkulus 2,3,Wajib,equivalence_report_target,
+P6,6,2022,3,CSF308,Pemrograman Berorientasi Objek,3,Wajib,equivalence_report_target,
+P6,6,2022,3,CSF309,Basis Data,3,Wajib,equivalence_report_target,
+P6,6,2022,3,CSF310,Sistem Operasi,3,Wajib,equivalence_report_target,
+P6,6,2022,3,CSF311,Rekayasa Perangkat Lunak,3,Wajib,equivalence_report_target,
+P6,6,2022,3,UNV211,Kewirausahaan 1,3,Wajib,equivalence_report_target,
+P6,7,2022,4,CIE405,Manajemen Proyek Perangkat Lunak,3,Wajib,equivalence_report_target,
+P6,7,2022,4,CIE406,Keamanan Informasi,3,Wajib,equivalence_report_target,
+P6,7,2022,4,CIE407,Machine Learning,3,Pilihan,equivalence_report_target,
+P6,7,2022,4,CIE408,Arsitektur Berbasis Layanan,3,Pilihan,equivalence_report_target,
+P6,7,2022,4,CIE409,Internet of Things,3,Pilihan,equivalence_report_target,
+P6,7,2022,4,CSF412,Pemrograman Web,3,Wajib,equivalence_report_target,
+P6,7,2022,4,CSF413,Jaringan Komputer,3,Wajib,equivalence_report_target,
+P6,7,2022,4,CSF414,Analisis dan Perancangan Sistem Informasi,3,Wajib,equivalence_report_target,
+P6,7,2022,4,CSF415,Data Warehouse,3,Wajib,equivalence_report_target,
+P6,8,2022,5,CIE510,Kecerdasan Artifisial,3,Wajib,equivalence_report_target,
+P6,8,2022,5,CIE511,Pemrograman Mobile,3,Wajib,equivalence_report_target,
+P6,8,2022,5,CIE512,Kriptografi,3,Wajib,equivalence_report_target,
+P6,8,2022,5,CIE513,Pengolahan Citra,3,Pilihan,equivalence_report_target,
+P6,8,2022,5,CIE514,Jaringan Mobile,3,Pilihan,equivalence_report_target,
+P6,8,2022,5,CIE515,Pengembangan Perangkat Lunak,3,Pilihan,equivalence_report_target,
+P6,8,2022,5,CIE516,Perancangan Aplikasi Mobile,3,Pilihan,equivalence_report_target,
+P6,8,2022,5,CSF516,Statistik,3,Wajib,equivalence_report_target,
+P6,8,2022,5,CSF517,Data Mining,3,Wajib,equivalence_report_target,
+P6,9,2022,6,CIE617,Isu Sosial dan Keprofesian Teknologi Informasi,3,Wajib,equivalence_report_target,
+P6,9,2022,6,CIE618,Arsitektur Enterprise,3,Pilihan,equivalence_report_target,
+P6,9,2022,6,CIE619,Cyber Security,3,Pilihan,equivalence_report_target,
+P6,9,2022,6,CIE620,Mobile Application and Technology,3,Pilihan,equivalence_report_target,
+P6,9,2022,6,CSF618,Metodologi Penelitian,3,Wajib,equivalence_report_target,
+P6,9,2022,6,CSF619,Interaksi Manusia Komputer,3,Wajib,equivalence_report_target,
+P6,9,2022,6,CSF620,Big Data,3,Pilihan,equivalence_report_target,
+P6,9,2022,6,UNV321,Bahasa Inggris 2,3,Pilihan,equivalence_report_target,
+P6,9,2022,6,UNV322,Kewirausahaan 2,3,Pilihan,equivalence_report_target,
+P6,10,2022,7,CIE721,Sistem Basis Data Terdistribusi,3,Wajib,equivalence_report_target,
+P6,10,2022,7,CIE722,Jaringan Komputer lanjut,3,Wajib,equivalence_report_target,
+P6,10,2022,7,CIE723,Kapita Selekta Informatika,3,Wajib,equivalence_report_target,
+P6,10,2022,7,CIE724,Software Quality Assurance,3,Pilihan,equivalence_report_target,
+P6,10,2022,7,CIE725,Game Development,3,Pilihan,equivalence_report_target,
+P6,10,2022,7,CSF722,Seminar Proposal,2,Wajib,equivalence_report_target,
+P6,10,2022,7,UNV411,Bahasa Inggris 3,3,Pilihan,equivalence_report_target,
+P6,10,2022,7,UNV412,Kewirausahaan 3,3,Pilihan,equivalence_report_target,
+P6,11,2022,8,CSF823,Tugas Akhir,6,Wajib,equivalence_report_target,
+S1210,1,2026,,CAS101,Introduction to Human Systems Engineering,3,Pilihan,screenshot_partial_target,partial_screenshot_4_of_13_unassigned
+S1210,1,2026,,CAS201,Introduction to Ethics,3,Pilihan,screenshot_partial_target,partial_screenshot_4_of_13_unassigned
+S1210,1,2026,,CAS401,Introduction to UNIX Utilities,3,Pilihan,screenshot_partial_target,partial_screenshot_4_of_13_unassigned
+S1210,1,2026,,CAS402,"Technological, Social, and Sustainable Systems",3,Pilihan,screenshot_partial_target,partial_screenshot_4_of_13_unassigned

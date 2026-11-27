@@ -1,5 +1,5 @@
 // Menampilkan kemajuan dan kesempatan mencoba ulang saat layanan gagal disiapkan.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../app_theme.dart';
 

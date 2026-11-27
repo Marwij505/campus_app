@@ -4,7 +4,7 @@
 // Padding memberi ruang dalam, SizedBox memberi jarak, dan Expanded membagi sisa ruang.
 // Warna/bingkai mengatur penampilan; onTap/onPressed menentukan aksi ketika disentuh.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/app_motion.dart';
 import '../core/app_theme.dart';
@@ -397,6 +397,100 @@ class AuthWindow extends StatelessWidget {
         ),
       ],
     ),
+  );
+}
+
+/// Shared campus background and safe area for feature pages.
+class CampusPageBody extends StatelessWidget {
+  const CampusPageBody({super.key, required this.child});
+  final Widget child;
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      const CampusBackground(dashboard: true),
+      SafeArea(child: child),
+    ],
+  );
+}
+
+/// Keep section state in the owner; only presentation changes by screen width.
+class CampusSectionNavigation extends StatelessWidget {
+  const CampusSectionNavigation({
+    super.key,
+    required this.items,
+    required this.selected,
+    required this.onSelected,
+    this.enabled = true,
+  });
+  final List<(String, String, IconData)> items;
+  final String selected;
+  final ValueChanged<String> onSelected;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      if (bounds.maxWidth >= 700 &&
+          MediaQuery.textScalerOf(context).scale(1) <= 1.3) {
+        return Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final item in items)
+              ChoiceChip(
+              showCheckmark: false,
+                avatar: Icon(item.$3, size: 18),
+                label: Text(item.$2),
+                selected: selected == item.$1,
+                onSelected: enabled ? (_) => onSelected(item.$1) : null,
+              ),
+          ],
+        );
+      }
+      return OutlinedButton.icon(
+        icon: const Icon(Icons.grid_view_outlined),
+        label: const Text('Menu layanan'),
+        onPressed: !enabled
+            ? null
+            : () async {
+                final value = await showModalBottomSheet<String>(
+                  context: context,
+                  isScrollControlled: true,
+                  showDragHandle: true,
+                  builder: (context) => SafeArea(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(context).height * .75,
+                      ),
+                      child: ListView(
+                        shrinkWrap: true,
+                        padding: AppTheme.pagePadding,
+                        children: [
+                          const Text(
+                            'Pilih layanan',
+                            style: AppTheme.sectionTitle,
+                          ),
+                          const SizedBox(height: 12),
+                          for (final item in items)
+                            ListTile(
+                              leading: Icon(item.$3),
+                              title: Text(item.$2),
+                              selected: selected == item.$1,
+                              trailing: selected == item.$1
+                                  ? const Icon(Icons.check)
+                                  : null,
+                              onTap: () => Navigator.pop(context, item.$1),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+                if (value != null && context.mounted) onSelected(value);
+              },
+      );
+    },
   );
 }
 

@@ -30,11 +30,11 @@ void main() {
     expect((await auth.profiles.load()).nim, '20240801001');
   });
 
-  for (final identity in ['0221028503', '112233']) {
+  for (final identity in ['0221028503', '112233', 'bap-demo-1']) {
     test(
       'Staff $identity loads without a student record and preserves session guards',
       () async {
-        final role = identity == '112233' ? 'bap' : 'lecturer';
+        final role = identity == '0221028503' ? 'lecturer' : 'bap';
         server.profile['role'] = role;
         server.staffIdentity = {
           'user_id': SupabaseFixture.id,
@@ -57,6 +57,21 @@ void main() {
       },
     );
   }
+
+  test('Alias demo hanya diterima untuk profil BAP yang cocok', () async {
+    server.profile['role'] = 'bap';
+    server.staffIdentity = {
+      'user_id': SupabaseFixture.id,
+      'login_id': 'bap-demo-1',
+    };
+    await server.client.auth.setSession('test-refresh');
+    expect((await auth.profiles.load()).nim, 'bap-demo-1');
+    server.profile['role'] = 'lecturer';
+    await expectLater(auth.profiles.load(), throwsFormatException);
+    server.profile['role'] = 'bap';
+    server.staffIdentity!['login_id'] = 'bap-demo-2';
+    await expectLater(auth.profiles.load(), throwsFormatException);
+  });
 
   test(
     'Login memuat profil asli dan mempertahankan data akademik null',

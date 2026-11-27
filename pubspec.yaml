@@ -40,12 +40,15 @@ dependencies:
   share_plus: 13.3.1
   shared_preferences: ^2.5.6
   pdf: ^3.13.1
-  printing: ^5.15.1
+  # Same native plugin 5.15.1; local Material import migration (see LOCAL_CHANGES).
+  printing:
+    path: third_party/printing
   supabase_flutter: 2.18.3
   # Decoder tambahan untuk foto BMP, GIF, TIFF, WebP, ICO, dan format raster lain.
   image: ^4.13.1
   # Renderer QR simulator nonpembayaran; versi yang sudah ada di lockfile.
   qr: 3.0.3
+  material_ui: 1.11.1
 
 dev_dependencies:
   # Antarmuka platform untuk menguji ekspor HP tanpa membuka aplikasi eksternal.

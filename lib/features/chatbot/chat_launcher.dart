@@ -1,6 +1,6 @@
 // Satu pintu masuk chatbot untuk semua halaman dan semua akun yang sudah login.
 // Controller tetap milik sesi dashboard, sehingga riwayat tidak terpecah per halaman.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 import 'chat_controller.dart';

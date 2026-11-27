@@ -18,13 +18,21 @@ enum RequestKind {
 enum CampusSource { records, regulations, contacts, submissions }
 
 class ChatCapabilities {
-  const ChatCapabilities({this.profileAvailable = false});
+  const ChatCapabilities({
+    this.profileAvailable = false,
+    this.siakadOnly = false,
+    this.campusAvailable = false,
+  });
   final bool profileAvailable;
+  final bool siakadOnly, campusAvailable;
   String status(CampusSource source) => 'Belum terhubung';
-  String get summary =>
-      '${profileAvailable ? 'Profil akun sudah terhubung. ' : 'Profil akun belum terhubung. '}'
-      'Data akademik, panduan resmi, kontak dosen, dan pengiriman belum terhubung. '
-      'Penjelasan umum dan draf dari isian manual tersedia; lampiran hanya diperiksa format/ukurannya.';
+  String get summary => siakadOnly
+      ? '${campusAvailable ? 'Sumber Supabase tersedia melalui sesi akun.' : 'Sumber Supabase belum tersedia.'} '
+            'Data dimuat saat pertanyaan dikirim. KHS dan presensi resmi yang belum tersedia tidak ditebak. '
+            'Tanpa AI umum, internet, atau perubahan data melalui chat.'
+      : '${profileAvailable ? 'Profil akun sudah terhubung. ' : 'Profil akun belum terhubung. '}'
+            'Data akademik, panduan resmi, kontak dosen, dan pengiriman belum terhubung. '
+            'Penjelasan umum dan draf dari isian manual tersedia; lampiran hanya diperiksa format/ukurannya.';
 }
 
 class RequestPlan {

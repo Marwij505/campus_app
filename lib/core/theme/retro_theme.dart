@@ -3,7 +3,7 @@
 // Nama font CampusPixel di sini belum terdaftar di pubspec.yaml; tema utama
 // memakai PressStart2P dan SpaceMono yang memang tersedia sebagai aset.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Palet warna disimpan di satu tempat, seperti variabel warna dalam CSS.
 // Pengaturan visual bersama untuk komponen alternatif bergaya retro.

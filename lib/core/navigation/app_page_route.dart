@@ -2,7 +2,7 @@
 // Alur utama saat ini menggunakan AppMotion.route; helper ini belum diimpor di sana.
 // Route adalah aturan menampilkan halaman tujuan dan animasi ketika kembali.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Navigator menentukan tujuan; helper ini menentukan cara halaman bergerak.
 // Kumpulan pembuat transisi yang bisa dipakai oleh Navigator.

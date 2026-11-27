@@ -1,6 +1,6 @@
 // Navigasi HP: dua tujuan di kiri, chatbot di tengah, dua tujuan di kanan.
 // Halaman induk menentukan rute; komponen ini hanya menata tombol dan label.
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_theme.dart';
 
