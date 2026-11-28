@@ -145,6 +145,15 @@ Deno.test("M2: PostgreSQL workflow, deadlines, accounting, KRS and RLS", async (
       "migration contains exact updated seed helper",
     );
     await db.exec(clockMigration);
+    // F-02 correction: latest migration may only update code, never old rows.
+    await db.exec(
+      await Deno.readTextFile(
+        new URL(
+          "../supabase/migrations/20261128130900_m2_payment_registration_window.sql",
+          import.meta.url,
+        ),
+      ),
+    );
     for (const [i, table] of historyTables.entries()) {
       assert(
         await history(table) === beforeClockMigration[i],
@@ -1049,6 +1058,91 @@ Deno.test("M2: PostgreSQL workflow, deadlines, accounting, KRS and RLS", async (
         "no reminders for settled invoices",
       );
     }
+    // F-02: personal 1-month deadline must fit before BOTH fixed closings.
+    const lateWindowId = await newFixture(20);
+    await clock("2027-02-02T09:00:00+07:00", lateWindowId);
+    let f02 = await snapshot("2026-2");
+    assert(
+      f02.registration.notice_at === null &&
+        f02.registration.first_due === null &&
+        f02.registration.status === "inactive",
+      "late first visit does not create impossible payment deadline",
+    );
+    assert(
+      f02.notifications.filter((n: { event_key: string }) =>
+        n.event_key === "f02-window-review"
+      ).length === 1,
+      "late first visit is reported once for academic review",
+    );
+    assert(
+      !(await command("register", { track: "regular" })).ok,
+      "late first visit cannot register without an eligible personal notice",
+    );
+    // Privileged isolated fixture bypasses the client action only to inspect
+    // the independent plan guard (it does not touch any real student data).
+    await admin(
+      "update public.m2_registrations set track='regular' where user_id=$1 and period_id='2026-2'",
+      [lateWindowId],
+    );
+    await login(lateWindowId);
+    assert(
+      !(await command("preview_plan", { count: 1 })).ok &&
+        !(await command("plan", { count: 1 })).ok,
+      "neither preview nor invoice can silently use period close as due",
+    );
+    await clock("2027-03-05T09:00:00+07:00", lateWindowId);
+    f02 = await snapshot("2026-2");
+    assert(
+      f02.registration.first_due === null &&
+        f02.registration.status === "inactive" &&
+        f02.invoices.length === 0,
+      "no fictitious auto-leave or invoice after calendar window closes",
+    );
+    const closeEnoughId = await newFixture(21);
+    await clock("2027-01-31T09:00:00+07:00", closeEnoughId);
+    f02 = await snapshot("2026-2");
+    assert(
+      new Date(f02.registration.first_due).toISOString() ===
+        "2027-02-28T02:00:00.000Z" &&
+        (await command("register", { track: "regular" })).ok,
+      "calendar month and registration preserved when it fits before close",
+    );
+    const leavePendingId = await newFixture(22);
+    await snapshot("2026-2");
+    assert(
+      (await command("request_leave", { reason: "Cuti terisolasi" })).ok,
+      "leave requested before first due",
+    );
+    await clock("2027-02-19T09:00:00+07:00", leavePendingId);
+    f02 = await snapshot("2026-2");
+    assert(
+      f02.registration.status === "leave_pending" &&
+        !f02.notifications.some((n: { event_key: string }) =>
+          n.event_key === "auto-leave"
+        ),
+      "pending voluntary leave cannot be overwritten by auto-leave",
+    );
+    const legacyId = await newFixture(23);
+    await admin(
+      "update public.m2_registrations set notice_at='2027-02-20 09:00+07',first_due='2027-03-20 09:00+07' where user_id=$1 and period_id='2026-2'",
+      [legacyId],
+    );
+    await clock("2027-02-25T09:00:00+07:00", legacyId);
+    f02 = await snapshot("2026-2");
+    assert(
+      new Date(f02.registration.first_due).toISOString() ===
+        "2027-03-20T02:00:00.000Z" &&
+        f02.notifications.filter((n: { event_key: string }) =>
+          n.event_key === "f02-legacy-review"
+        ).length === 1,
+      "existing conflicting personal deadline preserved and flagged once",
+    );
+    assert(
+      !(await command("register", { track: "regular" })).ok,
+      "legacy calendar conflict requires academic review before new registration",
+    );
+    await login(owner);
+
     const leaveUser = await newFixture(10);
     await command("request_leave", { reason: "Cuti fixture disetujui" });
     s = await snapshot("2026-2");

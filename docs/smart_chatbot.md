@@ -1,103 +1,34 @@
-# Smart Chatbot lokal — Campus App
+# Smart Chatbot SIAKAD — Panduan Aktif M2, SRS Revisi 5
 
-Modul berada di Akses Cepat → Smart Chatbot dan Layanan → Smart Chatbot.
-Semua akun yang sudah login juga memiliki tombol robot mengambang di kanan bawah dashboard, halaman detail, dan halaman draf. Tablet/desktop membuka panel chat di kanan bawah; HP atau teks besar memakai layar penuh. Tombol tutup mengembalikan pengguna ke halaman asal. Semua akses memakai riwayat sesi yang sama; tombol pada draf kembali ke chat yang sudah terbuka tanpa membuat duplikat. Login/pemulihan akun tidak menampilkan chatbot mahasiswa.
-Versi ini belum memakai database kampus, akun dosen nyata, dokumen kebijakan, atau layanan pengiriman antarperangkat. Akun BAP/dosen uji tersedia untuk [simulasi Izin Online](izin_online.md).
+> **Dokumen aktif F-06, 28 November 2026.** Chatbot yang dipakai dalam sesi login Supabase adalah **chatbot deterministik, internal SIAKAD, read-only**; **tidak memerlukan Ollama** untuk jawaban akademik. Lihat [panduan operasional utama](m2_rev5_operasional_aktif.md). Riwayat chatbot hibrida lama disimpan utuh di [arsip](history/smart_chatbot_local_legacy.md).
 
-## Kemampuan yang sudah dibuat
+## Cara menggunakan
 
-Pengembangan berdasarkan materi 19 Oktober 2026 dijelaskan pada [catatan kualitas chatbot](chatbot_quality.md), termasuk batas implementasi setiap tahap dan cara menjalankan evaluator nyata.
+1. Login memakai akun demo yang diprovisikan pada **Supabase Authentication**. Bukalah chatbot dari menu atau tombol chat yang muncul pada dashboard.
+2. Ketik `jadwal`, `KRS saya`, `tagihan saya`, `profil saya`, `status izin saya`, `kurikulum`, atau `ekivalensi saya`.
+3. Ketika mengetik `jadwal`, pilih **Jadwal hari ini**, **Jadwal mingguan**, **Jadwal bulanan**, atau **Jadwal UTS/UAS**. Tombol memuat ulang data sesuai kategori dan sesi saat itu; pilihan sebelumnya tidak dipakai sebagai jawaban permanen.
+4. Data yang tidak tersedia akan diberi keterangan, bukan diisi dengan angka rekaan. Untuk mengajukan izin, membayar simulasi, atau mengubah KRS gunakan halaman fitur terkait, **bukan** chat.
 
-- Chat responsif dengan pilihan bantuan dan penanda sumber jawaban.
-- Bantuan terpandu tetap berjalan ketika Ollama mati.
-- AI lokal dicoba otomatis ketika chat dibuka atau aplikasi kembali aktif. Bantuan terpandu tetap bisa dipakai selama pencarian. Pilihan manual **Gunakan terpandu** dihormati selama sesi login.
-- Izin Online: form dengan kalender, bukti, perkuliahan/kode dosen, pratinjau, pemeriksaan BAP, serta PDF keputusan yang tersedia bagi mahasiswa dan dosen tujuan dalam simulasi lokal.
-- Draf kendala: kategori, ringkasan, kronologi, lampiran opsional, pratinjau lokal.
-- Pemilihan, penghapusan, serta tinjauan gambar/lampiran. Izin Online mendukung pratinjau PDF untuk pemeriksa; form draf kendala hanya menampilkan nama dan ukuran PDF. AI tidak membaca lampiran.
-- Maksimal 3 lampiran, masing-masing 5 MB; ekstensi dan penanda awal PDF/JPEG/PNG diperiksa. Ini bukan verifikasi keaslian atau pemeriksaan lengkap struktur berkas.
-- Percakapan dan draf belum diajukan berada di memori sesi login; logout/kedaluwarsa menghapusnya. Pengajuan izin yang sudah diajukan bertahan saat berganti akun dalam proses aplikasi yang sama untuk simulasi BAP/dosen. Refresh/restart menghapus seluruh data simulasi.
+## Sumber, keamanan, dan batasan
 
-Data akademik tidak dikarang. Pertanyaan layanan kampus yang dikenali diarahkan ke jawaban terpandu. AI umum tetap dapat keliru, sehingga jawaban diberi label untuk diperiksa. Nomor dan keputusan Izin Online hanya berasal dari tindakan pengguna dalam simulasi dan tidak menjadi dokumen resmi. Chatbot tidak menyatakan telah mengirim pengajuan atau menyetujui izin.
+- Implementasi: `lib/main.dart` menghubungkan `SupabaseCampusChatRepository` pada sesi nyata; `lib/features/chatbot/chat_controller.dart` default `siakadOnly`; `campus_chat_answers.dart` menangani pertanyaan/pilihan dengan respons terstruktur. Jalur legacy hanya aktif untuk fixture/opsi eksplisit lama.
+- Repositori hanya menggunakan API SELECT/RPC **baca-saja** dengan guard sesi/identitas (`AccountOperation`), seperti `m2_schedule`, `m2_chat_profile_context`, `m2_permission_inbox`, dan katalog referensi. **Tidak memanggil `m2_snapshot` untuk chat**, karena RPC tersebut dapat merekonsiliasi status akademik.
+- Saat menjawab profil, **nama/NIM/prodi** berasal dari data profil M1; **angkatan/semester/kampus akademik** berasal dari registrasi M2; **PA untuk keputusan izin** berasal dari penugasan periode yang berlaku. Perbedaan metadata profil M1 dan penugasan PA dijelaskan alih-alih ditebak.
+- Hak akses aktual ditentukan server (sesi, penugasan, RLS/RPC), bukan label tombol atau kata kunci. Pengguna tidak dapat menulis data, memerintahkan chat menyetujui izin, meminta password/akun lain, atau meminta jawaban di luar SIAKAD yang tidak ada sumbernya.
+- Jawaban diberi label sumber dan waktu baca WIB. KHS/IPK/IPS/presensi resmi tanpa sumber dinyatakan **belum tersedia**; realisasi jadwal tidak sama dengan hadir; katalog mata kuliah bukan otomatis ekivalensi individual.
+- Data chat sesi dan respons terlambat harus diuji lagi pada pergantian akun, logout dan kedaluwarsa dalam Planning 8. Ini bukan sertifikasi bebas kebocoran hanya karena fixture lulus.
 
-## Ollama khusus proyek di Windows
+## Lampiran, izin, dan AI lokal lama
 
-Cara langsung setelah clone/pull di **VS Code Windows**: buka folder `campus_app` atau `campus_app.code-workspace`, buat terminal baru **Campus App (AI otomatis)**, lalu ketik `flutter run -d chrome` atau `flutter run`. Tidak perlu menjalankan setup secara manual. Runtime/model yang belum ada diunduh, lalu AI dinyalakan sebelum Flutter. Flutter SDK harus sudah tersedia; unduhan awal sekitar 2,5 GB memerlukan internet. Lihat [panduan terminal proyek](local_ai_autostart.md).
+- **Chat aktif tidak menerima/membaca lampiran untuk menjawab SIAKAD**. File izin dipilih/diunggah melalui **Izin Online Cloud**, opsional, maksimal 3 aktif, **512 KiB per file**, lewat gateway privat. Lihat [izin aktif](izin_online.md).
+- Batas **5 MB** yang muncul pada `chat_models.dart`, `draft_page.dart`, atau `leave_widgets.dart` adalah bagian **jalur draf/izin lokal lama**, bukan ukuran maksimum bukti Surat Izin Cloud.
+- `ollama_service.dart`, `draft_editor.dart`, dan [panduan autostart Ollama](local_ai_autostart.md) tetap ada untuk jejak versi terdahulu atau penyuntingan opsional, tetapi **bukan** mesin jawaban Smart Chatbot SIAKAD aktif. Terminal proyek Windows mungkin memiliki pengait startup terpisah; gunakan `$env:CAMPUS_SKIP_AI = '1'` untuk melewati persiapan AI ketika relevan.
 
-Alternatif untuk PowerShell di luar VS Code: jalankan setup sekali dari akar proyek. Tidak perlu memasang PowerShell 7. Skrip juga mendukung PowerShell 7 bila sudah tersedia.
+## Pengujian terarah (bukan penerimaan final)
 
 ```powershell
-# Sekali saat pemasangan: unduh runtime resmi dan model (~2,5 GB unduhan total).
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tool\local_ai\setup.ps1
-
-# Setelah setup, buka terminal PowerShell baru. Ollama dimulai otomatis sebelum Flutter.
-flutter run -d chrome
-# Bisa juga: flutter run, atau flutter run -d emulator-5554 (sesuaikan ID perangkat).
-
-# Pemeriksaan nyata melalui service yang sama dengan aplikasi.
-dart run tool/local_ai/smoke.dart
-
-# Setelah selesai menggunakan AI.
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tool\local_ai\stop.ps1
+flutter analyze
+flutter test test/siakad_chat_test.dart
 ```
 
-Runtime portable v0.40.5 (SHA-256 diverifikasi), model `qwen2.5:1.5b`, log, dan PID disimpan di `.local-ai/`, yang diabaikan Git. `start.ps1` memilih satu IP LAN fisik yang memiliki gateway (Wi-Fi/Ethernet); jika tidak ada, memakai `127.0.0.1`. Server memakai port 11435 dan tidak bind ke semua antarmuka/VPN. Penyimpanan model khusus proyek dan cloud dinonaktifkan. Tidak mengubah PATH, tidak memasang layanan/startup Windows, dan tidak memakai API key.
-
-`setup.ps1` juga memasang pengait pada profil pengguna Windows PowerShell 5.1 dan PowerShell 7. Pengait hanya menyiapkan AI untuk `flutter run` di proyek ini, lalu meneruskan argumen dan kontrol interaktif ke SDK asli. Runtime/model lengkap dipakai kembali; jika hilang, pengait memulihkannya otomatis (unduhan memerlukan internet). Profil lama dicadangkan jika perlu diubah. Untuk instalasi yang sudah punya Ollama, cukup jalankan `install_autostart.ps1` sekali; lihat [panduan autostart](local_ai_autostart.md), termasuk cara menonaktifkan dan batas terminal yang didukung.
-
-Internet diperlukan saat unduhan awal. Setelah model tersedia, jawaban lokal tidak memerlukan internet; komputer dan proses Ollama tetap harus menyala. Model ringan dipilih untuk prototipe, bukan jaminan kualitas jawaban bahasa Indonesia atau aturan akademik.
-
-## Sambungan otomatis lintas perangkat
-
-Dengan pengait terpasang dan terminal PowerShell baru, `flutter run` otomatis menjalankan `start.ps1` terlebih dahulu. Untuk build APK, terminal `-NoProfile`, Command Prompt, atau tombol Run/F5 IDE, jalankan skrip secara manual terlebih dahulu. Skrip menulis alamat komputer ke `assets/local_ai/connection.json` (diabaikan Git, ikut dibundel Flutter). `default.json` menjaga folder aset tetap tersedia pada clone baru. Aplikasi memeriksa keberadaan model sebelum menampilkan status aktif, bukan sekadar menganggap server menyala.
-
-| Perangkat | Cara menemukan komputer AI |
-|---|---|
-| Chrome/Edge/desktop | IP LAN dari aset startup, lalu localhost; browser dengan host LAN juga mencoba host halaman |
-| Emulator Android standar | `10.0.2.2`, kemudian IP LAN dari aset dan localhost |
-| HP Android/iPhone/iPad | IP LAN dari aset; harus terhubung ke jaringan komputer AI |
-| Alamat yang diatur sendiri | Pengaturan koneksi (ikon roda gigi) atau `--dart-define=OLLAMA_URL=...` |
-
-Alamat manual tersimpan pada perangkat/browser dan diprioritaskan di atas dart-define maupun pencarian otomatis. Kosongkan kolom untuk kembali otomatis. Pencarian memeriksa paling banyak delapan alamat, dua detik per alamat; alamat eksplisit tidak diam-diam dialihkan ke server lain. Ketersediaan server diperiksa kembali sebelum pesan AI dikirim. Jika gagal, pengguna dapat mencoba lagi atau tetap menggunakan bantuan terpandu. Tidak ada pemindaian semua perangkat dalam jaringan atau polling tanpa henti.
-
-Ketika IP komputer berubah, jalankan ulang `start.ps1` lalu hentikan dan jalankan ulang `flutter run`/build agar aset alamat diperbarui. Aplikasi yang sudah terpasang juga dapat memasukkan IP baru melalui pengaturan tanpa build ulang. `start.ps1 -LocalOnly` membatasi server kembali ke komputer itu saja. `stop.ps1` menghentikan server proyek.
-
-Skrip menyiapkan aturan Windows Firewall khusus executable Ollama proyek, IP terpilih, TCP 11435, dan sumber `LocalSubnet`. Pembuatan/perubahan aturan membutuhkan Administrator; bila ada peringatan, jalankan `tool/local_ai/firewall.ps1 -Address IP_KOMPUTER` dari PowerShell Administrator, kemudian ulangi koneksi. Tidak perlu mematikan firewall. Untuk menghapus aturan ketika tidak lagi diperlukan, jalankan `Remove-NetFirewallRule -Name CampusApp-LocalAI-11435` sebagai Administrator.
-
-Chrome/iOS/macOS mungkin meminta izin **jaringan lokal**; izinkan untuk app ini. Android menyertakan izin INTERNET dan HTTP untuk Ollama lokal; service membatasi HTTP ke loopback, IPv4 privat, atau nama `.local`. iOS/macOS menyertakan deskripsi izin LAN/ATS lokal dan macOS izin network client. Build dan pengujian iOS tetap memerlukan Mac/Xcode. Router yang mengisolasi perangkat tamu dapat menghalangi sambungan meskipun nama Wi-Fi sama.
-
-**Lingkup koneksi:** otomatis berarti aplikasi mencari alamat yang telah disiapkan, bukan menyalakan komputer/server dari HP atau menjangkau komputer di jaringan lain. Ollama ini tanpa autentikasi; gunakan LAN yang dipercaya karena perangkat lain dalam subnet dapat mengakses API-nya. Jangan port-forward ke internet. Hosting HTTPS/penggunaan lintas internet memerlukan backend HTTPS dengan autentikasi yang disiapkan terpisah; alamat HTTPS dapat diatur tetapi versi ini belum menyediakan autentikasi backend tersebut. Browser dari halaman HTTPS juga dapat membatasi HTTP lokal.
-
-## Pembagian kode (hybrid)
-
-| File | Tanggung jawab |
-|---|---|
-| `chat_models.dart` | Pesan, kategori bantuan, aturan lampiran, dan template draf |
-| `chat_controller.dart` | Sesi percakapan, mode, proses kirim, retry, pembatalan |
-| `ollama_service.dart` | Status model dan permintaan HTTP ke AI lokal |
-| `chat_policy.dart` | Rute pertanyaan, glosarium umum, dan batas sumber kampus |
-| `chat_protocol.dart` | Prompt per tugas, anggaran konteks, dan validasi JSON |
-| `draft_language.dart` | Daftar penggantian bahasa yang boleh dipilih AI |
-| `draft_editor.dart` | Proses penyuntingan, tinjauan, dan penerapan usulan |
-| `chat_connection.dart` | Kandidat alamat perangkat, aset startup, dan penyimpanan alamat pilihan |
-| `connection_settings.dart` | Form pengaturan koneksi dan validasi alamat |
-| `chat_page.dart` | Susunan halaman chat dan kolom pesan |
-| `chat_launcher.dart` | Tombol mengambang, panel responsif, dan pencegahan chat duplikat |
-| `chat_widgets.dart` | Pilihan bantuan dan gelembung pesan yang dipakai ulang |
-| `draft_page.dart` | Form kendala dan cadangan draf mandiri |
-| `../leave/` | Form izin, akses peran, pemeriksaan, kotak masuk, dan PDF |
-
-Form izin dari chatbot membuka modul Izin Online yang sama dengan dashboard. Modul dibagi menurut tanggung jawab, tanpa satu file per tombol atau menumpuk logika AI di beranda. Komentar berbahasa Indonesia menjelaskan tujuan blok kode.
-
-## Data dan batas layanan
-
-Hanya percakapan pada mode AI yang diteruskan ke model lokal. Form draf, lampiran, dan profil login tidak otomatis dikirim. Tidak ada riwayat persisten atau unggahan berkas. Permintaan yang dibatalkan atau selesai setelah halaman/sesi dibuang tidak menampilkan balasan.
-
-Pengecualian berdasarkan tindakan pengguna: tombol **Rapikan bahasa dengan AI** mengirim teks alasan/kronologi yang sedang disunting. Kolom identitas, tanggal, dan berkas formulir tidak ikut diambil; teks yang pengguna ketik sendiri dalam alasan tetap termasuk input penyuntingan. Hasil harus ditinjau sebelum diterapkan dan tidak menjadi pengajuan resmi.
-
-Sesi login masih sesi demo aplikasi. Koneksi Ollama lokal bukan backend akademik yang menerapkan autentikasi produksi. Saat integrasi kampus dibuat, pemeriksaan sesi, akses data, pengiriman, dan penyimpanan harus dipindahkan ke backend resmi. Instruksi sistem AI dan pencocokan kata bukan pengganti pemeriksaan hak akses.
-
-Belum tersedia: RAG/panduan resmi, OCR/pembacaan isi PDF oleh AI, data mahasiswa, direktori kontak resmi, chat dosen, pengiriman pengajuan antarperangkat, simulator KRS, ekspor percakapan ke PDF/DOCX, atau persetujuan kampus nyata. Ekspor PDF hasil keputusan khusus Izin Online sudah tersedia dalam simulasi lokal.
-
-Referensi implementasi: [Ollama Windows portable](https://docs.ollama.com/windows), [API chat](https://docs.ollama.com/api/chat), [konfigurasi lokal/cloud](https://docs.ollama.com/faq), [model Qwen2.5 1.5B](https://ollama.com/library/qwen2.5:1.5b).
-
-Referensi jaringan: [alamat emulator Android](https://developer.android.com/studio/run/emulator-networking-address), [ATS jaringan lokal Apple](https://developer.apple.com/documentation/bundleresources/information-property-list/nsapptransportsecurity/nsallowslocalnetworking), [izin jaringan lokal Apple](https://developer.apple.com/documentation/technotes/tn3179-understanding-local-network-privacy).
+Baseline F-05 sebelumnya dilaporkan **22 tes chatbot PASS** dan `flutter analyze` tidak menemukan masalah. Migrasi Cloud `20261128160000_f5_chat_profile_context` sudah tercatat; peran `anon` tidak dapat mengeksekusi RPC konteks profil. Pengujian live semua akun dan perangkat tetap pending Planning 8. Baca [catatan F-05](f5_chat_profile_context.md).

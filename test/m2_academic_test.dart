@@ -187,6 +187,40 @@ void main() {
     expect(s.simulatedClock, isFalse);
   });
 
+  test('F-02: late personal publication blocks registration but not leave request', () {
+    final value = fixture();
+    value['server_now'] = '2027-02-02T09:00:00+07:00';
+    value['period'] = {
+      ...Map<String, dynamic>.from(value['period'] as Map),
+      'registration_opens': '2027-01-19T00:00:00+07:00',
+      'registration_closes': '2027-03-01T00:00:00+07:00',
+      'krs_opens': '2027-01-19T00:00:00+07:00',
+      'krs_closes': '2027-03-01T00:00:00+07:00',
+    };
+    value['registration'] = {
+      'semester': 2,
+      'status': 'inactive',
+      'notice_at': null,
+      'first_due': null,
+      'initial_paid_at': null,
+      'leave_eligible': true,
+    };
+    final s = AcademicSnapshot(value);
+    expect(s.needsAcademicRegistrationReview, isTrue);
+    expect(s.canRegister, isFalse);
+    expect(s.canRequestLeave, isTrue);
+    expect(s.alerts.single, contains('pemeriksaan petugas'));
+
+    (value['registration'] as Map<String, dynamic>).addAll({
+      'notice_at': '2027-02-20T09:00:00+07:00',
+      'first_due': '2027-03-20T09:00:00+07:00',
+    });
+    expect(s.needsAcademicRegistrationReview, isFalse);
+    expect(s.personalDeadlineAfterAcademicClose, isTrue);
+    expect(s.canRegister, isFalse);
+    expect(s.alerts.any((text) => text.contains('tidak diperpanjang otomatis')), isTrue);
+  });
+
   test('iCalendar stable UID, UTC, escaping, CRLF and UTF8 folding', () {
     final start = DateTime.parse('2026-12-31T23:30:00+07:00');
     final e = AcademicCalendarEvent(
@@ -245,9 +279,17 @@ void main() {
       expect(find.text('SIMULASI — Kurikulum 2026'), findsOneWidget);
       await tester.tap(find.widgetWithText(ChoiceChip, 'KRS'));
       await tester.pumpAndSettle();
-      final save = tester.widget<OutlinedButton>(
-        find.widgetWithText(OutlinedButton, 'Simpan draf'),
+      final saveFinder = find.widgetWithText(
+        OutlinedButton,
+        'Simpan draf',
       );
+
+      await tester.scrollUntilVisible(saveFinder, 250);
+      await tester.pumpAndSettle();
+
+      expect(saveFinder, findsOneWidget);
+
+      final save = tester.widget<OutlinedButton>(saveFinder);
       expect(save.onPressed, isNull);
       await tester.pumpWidget(const SizedBox());
     },

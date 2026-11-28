@@ -48,15 +48,45 @@ class AcademicSnapshot {
       period.isNotEmpty &&
       !now.isBefore(DateTime.parse(period['starts_at'])) &&
       now.isBefore(DateTime.parse(period['ends_at']));
+  DateTime? _timeOrNull(dynamic value) =>
+      DateTime.tryParse(value?.toString() ?? '')?.toUtc();
+
+  // An academic registration window never extends just because a personal
+  // payment deadline exists. The authoritative decision remains on the server.
+  bool get canRequestLeave {
+    final opens = _timeOrNull(period['registration_opens']);
+    final closes = _timeOrNull(period['registration_closes']);
+    return opens != null &&
+        closes != null &&
+        !now.isBefore(opens) &&
+        now.isBefore(closes) &&
+        !['auto_leave', 'leave_pending', 'leave_approved']
+            .contains(registration['status']);
+  }
+
+  bool get needsAcademicRegistrationReview {
+    final opens = _timeOrNull(period['registration_opens']);
+    return (registration['semester'] as num? ?? 1) > 1 &&
+        registration['status'] == 'inactive' &&
+        registration['initial_paid_at'] == null &&
+        registration['first_due'] == null &&
+        opens != null &&
+        !now.isBefore(opens);
+  }
+
+  bool get personalDeadlineAfterAcademicClose {
+    final due = _timeOrNull(registration['first_due']);
+    final regClose = _timeOrNull(period['registration_closes']);
+    final krsClose = _timeOrNull(period['krs_closes']);
+    return due != null &&
+        ((regClose != null && due.isAfter(regClose)) ||
+            (krsClose != null && due.isAfter(krsClose)));
+  }
+
   bool get canRegister =>
-      period.isNotEmpty &&
-      !now.isBefore(DateTime.parse(period['registration_opens'])) &&
-      now.isBefore(DateTime.parse(period['registration_closes'])) &&
-      ![
-        'auto_leave',
-        'leave_pending',
-        'leave_approved',
-      ].contains(registration['status']);
+      canRequestLeave &&
+      !needsAcademicRegistrationReview &&
+      !personalDeadlineAfterAcademicClose;
   bool get canEditKrs =>
       registration['status'] == 'active' &&
       period.isNotEmpty &&
@@ -71,6 +101,11 @@ class AcademicSnapshot {
       )
       .toList();
   List<String> get alerts => [
+    if (needsAcademicRegistrationReview)
+      'Registrasi perlu pemeriksaan petugas: pemberitahuan satu bulan tidak dapat dimulai sebelum jendela registrasi/KRS tutup.',
+    if (personalDeadlineAfterAcademicClose &&
+        registration['initial_paid_at'] == null)
+      'Tenggat pembayaran pribadi melampaui penutupan registrasi/KRS. Tenggat lama tidak diubah; KRS tidak diperpanjang otomatis. Hubungi petugas akademik.',
     if (registration['status'] == 'auto_leave') 'Tenggat pembayaran terlewat. Hubungi petugas akademik untuk rekonsiliasi.',
     if (registration['status'] == 'leave_pending')
       'Pengajuan cuti menahan aktivasi dan KRS sampai keputusan petugas.',

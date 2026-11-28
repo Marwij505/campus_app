@@ -1,8 +1,8 @@
 # Project Progress — Campus App / SIAKAD FASILKOM Esa Unggul
 
 **Tanggal audit awal:** 1 November 2026, zona waktu Asia/Jakarta.  
-**Pembaruan terakhir:** 27 November 2026 — penutupan implementasi M2 Planning 1–7 dan dokumentasi checkpoint setelah bukti terminal terakhir. **Status implementasi sesuai lingkup Planning 1–7: 100%; pengujian manual aplikasi, regresi menyeluruh, dan penerimaan end-to-end: belum selesai (Planning 8).** Detail dan sumber bukti terbaru di [Bagian Q](#q-penutupan-implementasi-m2-november-2026--planning-1-7).  
-**Verifikasi fungsional terakhir:** laporan/screenshot pengguna 27 November 2026: `flutter analyze` **No issues found**, `test/m2_ui_foundation_test.dart` **3 PASS**, dan `test/material_pdf_compatibility_test.dart` **1 PASS** setelah perbaikan migrasi Flutter/Material. Bukti checkpoint modul dan SQL terdokumentasi terpisah; **bukan** klaim full-suite/build maupun tes perangkat telah dilaksanakan pada versi akhir.  
+**Pembaruan terakhir:** 28 November 2026 — penutupan koreksi SRS F-01–F-06 setelah audit ulang dan pemeriksaan sanitasi Git sesuai cakupan bukti yang tersedia. **Implementasi Planning 1–7 dan koreksi F-01–F-06: CLOSED sesuai scope; F-07 / Planning 8: PENDING. M2 keseluruhan BELUM diterima end-to-end.** Lihat [Bagian R](#r-checkpoint-final-koreksi-srs-m2--28-november-2026) sebagai status operasional terbaru; Bagian Q menyimpan checkpoint 27 November.  
+**Verifikasi fungsional terakhir:** screenshot terminal pengguna 28 November 2026 menunjukkan `flutter analyze` **No issues found** dan 48 tes terarah **PASS**: notifikasi F-02 **14**, akademik **11**, countdown pembayaran + KRS **23**. Audit SRS final memeriksa source/snapshot dan mencatat **GO Planning 8**, bukan full regression, build, tes Chrome/Android langsung, atau penerimaan akhir. Bukti 27 November (3 tes UI foundation dan 1 tes PDF) tetap tercatat sebagai checkpoint historis di Bagian Q.  
 **Repository lokal:** `C:/Users/Marcell/Repositories/campus_app`.  
 **Branch aktif:** `marcell-works`.  
 **Git HEAD dasar pengerjaan OTP:** `d2e584f61975f793c56da3903d60b7562ca453ce`.
@@ -11,7 +11,7 @@
 
 ## Ringkasan eksekutif
 
-> **STATUS ACUAN TERBARU — 27 NOVEMBER 2026 (M2).** **Planning 1–7 selesai 100% pada tahap IMPLEMENTASI menurut lingkup yang disepakati.** Artinya source fitur, integrasi yang dilaporkan aktif, dan pengujian terminal terarah telah mencapai checkpoint penutupan; **bukan** bukti semua alur berhasil pada perangkat nyata atau sistem siap produksi. **Planning 8 — full testing manual aplikasi, akun lintas peran, regresi menyeluruh, build, keamanan runtime, dan screenshot — BELUM DIKERJAKAN.** Baca [Bagian Q](#q-penutupan-implementasi-m2-november-2026--planning-1-7) sebagai status terbaru, bukan pernyataan historis di bawah yang memakai kondisi awal–24 November.
+> **STATUS TERBARU — 28 NOVEMBER 2026 (PASCA AUDIT SRS).** Planning 1–7 telah selesai **pada tahap implementasi sesuai scope**, dan koreksi **F-01, F-02, F-03, F-04, F-05, F-06 CLOSED** sesuai bukti audit/penutupan sanitasi. **F-07 / Planning 8 adalah satu-satunya tahap penerimaan yang tersisa**: regresi penuh, build, uji langsung web dan Android, login lintas peran, keamanan runtime, PDF/kalender, dan bukti hasil. **M2 secara keseluruhan belum 100% accepted atau end-to-end PASS.** Status rinci dan batas pembuktian di [Bagian R](#r-checkpoint-final-koreksi-srs-m2--28-november-2026); Bagian Q dan uraian lama merupakan catatan historis.
 
 **Ringkasan final implementasi:** Planning 1 (stabilitas KRS), 2A/2B (notifikasi/countdown), 3A/3B.1/3B.2/3B.3 (fondasi dan harmonisasi UI/UX), 4A/4B (jadwal dan kalender), 5A/5B/5C (audit, katalog berversi, ekivalensi), 6 (Surat Izin Online Cloud empat peran/lampiran privat), dan 7 (chatbot khusus data SIAKAD dengan pilihan interaktif) sudah memiliki implementasi dalam ZIP tertanggal 27 November. Setelah Flutter SDK 3.50.1, migrasi import Material, dan kompatibilitas `printing` lokal, hasil analyzer terbaru bersih serta tes UI foundation/PDF terarah lulus berdasarkan screenshot pengguna. Pembatasan dan daftar penerimaan akhir tetap harus diverifikasi dalam Planning 8.
 
@@ -1375,4 +1375,84 @@ Planning 8 **belum dimulai**. Laksanakan dengan bukti screenshot, log terminal, 
 - **Git dan Cloud:** penyusunan dokumen ini tidak commit/push dan tidak mengeksekusi SQL; lakukan verifikasi status Git serta ledger migrasi Cloud saat Planning 8 dengan hak akses yang sah. Nama/versi migrasi tersedia di source; aktivitas deployment terbaru hanya didukung catatan checkpoint yang sudah ada.
 - **Handover efisien:** untuk sesi berikutnya cukup baca Ringkasan eksekutif → Q.1, Q.5, Q.7–Q.8 → `AGENTS.md`; buka `docs/m2_permission_backend.md`, `docs/m2_chatbot_checkpoint.md`, `docs/m2_academic_workflow.md` atau file source relevan jika kasus tes membutuhkannya. Tetapkan batas tes manual per checkpoint, tampilkan perintah terminal agar pengguna yang mengeksekusi, dan gunakan screenshot hasil sebagai bukti.
 
-**STATUS FINAL DOKUMENTASI 27 NOVEMBER 2026: M2 PLANNING 1–7 — 100% IMPLEMENTED (sesuai cakupan yang disepakati); PLANNING 8 — PENDING FULL MANUAL/END-TO-END VALIDATION.**
+**STATUS CHECKPOINT HISTORIS 27 NOVEMBER 2026 (DIGANTIKAN OLEH BAGIAN R): M2 PLANNING 1–7 — 100% IMPLEMENTED sesuai cakupan; PLANNING 8 — PENDING FULL MANUAL/END-TO-END VALIDATION.**
+
+---
+
+## R. Checkpoint final koreksi SRS M2 — 28 November 2026
+
+> **STATUS OPERASIONAL TERBARU / DASAR HANDOVER KE PLANNING 8.** Bagian R menambahkan hasil audit SRS setelah revisi F-02 dan pemeriksaan sanitasi F-03. **Jangan menggantikan status ini dengan checkpoint historis pada bagian sebelumnya.** Semua pernyataan CLOSED berlaku hanya untuk *scope implementasi, dokumentasi dan bukti yang diperiksa*; tidak berarti perangkat, build dan alur lintas akun sudah diterima. **Planning 8 belum dijalankan secara penuh.**
+
+### R.1 Keputusan akhir dan referensi
+
+- **Keputusan:** **GO untuk memulai Planning 8**. F-01–F-06 **CLOSED sesuai cakupan koreksi**; F-07 **PENDING / NOT TESTED** sebagai validasi akhir. **M2 keseluruhan belum berstatus ACCEPTED/100% end-to-end**.
+- **Acuan audit:** `Final_Comprehensive_SRS_Audit_M2_20261128(1).md`, tanggal **28 November 2026**, terhadap paket source `campus_app_review_F02_R01_SCROLL_FIX_SANITIZED_20261128(2).zip`, SRS Revisi 4 dan konsolidasi Revisi 5. Laporan audit dibuat read-only; tidak mengubah source, Cloud, akun, Git atau dokumen progres.
+- **Batas kesimpulan audit awal:** F-03 pada laporan tertulis masih PARTIAL karena `.git` tidak ada dalam ZIP. **Bukti tambahan setelah laporan:** pengguna menjalankan `git ls-files -- ...` dan `git log --all --format=%h -- ...` untuk pola berkas sensitif yang diminta; keduanya dilaporkan **tanpa hasil** dan Sol 6.1 menyetujui **F-03 CLOSED sesuai cakupan audit**. Ini merupakan bukti pemeriksaan lokal yang dilaporkan pengguna, **bukan** audit independen atas seluruh remote/fork atau seluruh nama file arbitrer.
+- **Periode dan batas sistem:** simulasi akademik, memakai database Supabase sungguhan untuk data demo; **tidak** melakukan pembayaran bank/QRIS nyata, mengklaim nilai/presensi resmi, atau membuat ekivalensi tanpa sumber. Akun demo tetap dibutuhkan untuk pengujian, namun kredensial **tidak** boleh dibagikan.
+
+### R.2 Matriks koreksi F-01 sampai F-07
+
+| Temuan | Status akhir 28 November | Implementasi / dasar keputusan | Batas yang masih diuji pada Planning 8 |
+|---|---|---|---|
+| **F-01 — keamanan event / jadwal** | **CLOSED** | Akses `SELECT` langsung tabel/kolom `m2_events` untuk anon/authenticated ditutup; RPC jadwal baca-saja memvalidasi sesi, kepemilikan KRS, publikasi dan penyamaran realisasi masa depan. Audit Cloud mendukung RLS/GRANT/fungsi. | Login HTTP negatif, pergantian sesi, publikasi/realisasi dan pengujian multi-akun nyata. |
+| **F-02 — aturan registrasi/pembayaran dan detail notifikasi** | **CLOSED** | Koreksi aturan jendela dan tenggat sudah di Cloud; Flutter mengenali `f02-window-review` dan `f02-legacy-review` dengan status terbaru, guard ID/periode/penerima, tindakan sesuai kebijakan, serta tes scroll/finder yang mempertahankan assertion. | Kedua notifikasi pada **web dan Android** asli, refresh, sesi, status baca dan perubahan server live. |
+| **F-03 — sanitasi distribusi** | **CLOSED dalam cakupan bukti** | ZIP audit mengeluarkan `USERS.md` dan konfigurasi/cache lokal sensitif; pemeriksaan pola secret PASS; `.gitignore` mengecualikan file sensitif. Dua perintah pemeriksaan tracking dan riwayat path sensitif **dilaporkan kosong**, diterima Sol 6.1 sebagai dasar penutupan. | Tetap verifikasi `git status`, staged diff dan paket sebelum **setiap** commit/push/distribusi; jika ditemukan secret yang pernah publik, nilai risiko dan rotasi secret tersebut. |
+| **F-04 — pengampu demo** | **CLOSED** | Enam akun dosen tambahan dibuat dan ditautkan ke kelas; bersama Andika menjadi **7 mapping aktif / 7 dosen pengampu** untuk kelas Dante, tanpa memperluas hak staf global. | Login tujuh dosen, keputusan pada kelas yang tepat, larangan lintas kelas dan hak BAP hanya memantau. |
+| **F-05 — konteks profil chatbot** | **CLOSED** | Chatbot SIAKAD mengambil konteks mahasiswa sendiri melalui RPC Supabase *read-only* dengan validasi sesi/kepemilikan; tidak mengarang PA/registrasi dari format NIM dan tidak menggunakan RPC mutasi sebagai sumber bacaan. | Jawaban live saat pindah akun/periode, data kosong, koneksi gagal, perubahan sesi dan penolakan informasi rahasia. |
+| **F-06 — konsolidasi dokumentasi** | **CLOSED** | README/panduan operasional SRS Rev. 5 diperbarui; alur izin Cloud dan batas 512 KiB dipisahkan dari fitur lokal historis; dokumentasi lama diarsipkan. | Pemeriksaan operasional saat demo dan penyesuaian dokumentasi **jika** Planning 8 menemukan perbedaan nyata. |
+| **F-07 — pengujian penerimaan akhir** | **PENDING / DEFERRED ke Planning 8** | Belum ada bukti final menyeluruh untuk regresi penuh, build, UI browser/perangkat, izin dan penyimpanan privat, autentikasi multi-akun, kalender/PDF, serta skenario negatif keamanan. | **Satu-satunya tahap utama yang tersisa.** |
+
+**Catatan F-03:** kategori aplikasi sebagai proyek simulasi **bukan pengecualian untuk keamanan kredensial**. File `USERS.md` boleh disimpan lokal dan diabaikan Git, tetapi tidak untuk dikirim dalam ZIP audit/publikasi atau commit. Hasil kosong dua perintah berbasis pola path tidak mengesampingkan pemeriksaan isi file lain atau remote yang tidak tersedia.
+
+### R.3 Bukti verifikasi terbaru dan kondisi Cloud
+
+| Bukti / objek | Hasil yang tercatat | Batas keabsahan |
+|---|---|---|
+| `flutter analyze` — 28 November | **No issues found** | Source lokal yang dijalankan pengguna; bukan build/perangkat. |
+| `flutter test test/m2_notification_test.dart` | **14/14 PASS** | Resolver dan widget termasuk scroll pada 390×900 dan 1200×1000; bukan tes Chrome dan Android asli. |
+| `flutter test test/m2_academic_test.dart` | **11/11 PASS** | Tes akademik terkait dan fixture; bukan seluruh alur dari login sungguhan. |
+| `flutter test test/m2_payment_countdown_test.dart test/m2_krs_state_test.dart` | **23/23 PASS** | Countdown dan status KRS; tidak sama dengan tes pembayaran bank ataupun concurrency multi-koneksi. |
+| **Total tes Flutter terarah terbaru** | **48 PASS, 0 gagal** | Tiga eksekusi terarah; **jangan** dijumlahkan dengan checkpoint historis sebagai total tes unik aplikasi. |
+| Supabase Cloud `campus-app` | **23 migrasi** tercatat sesuai baseline audit; 18 body fungsi penting cocok dengan bukti audit sebelumnya. | Kecocokan metadata/source; audit ulang tidak menjalankan transaksi end-to-end. |
+| Data mahasiswa demo | Dante **approved 7 mata kuliah / 19 SKS**, periode relevan tetap utuh. | Data aktual saat baca; jangan mereset agar tes terlihat berhasil. |
+| Penugasan dan Auth | **7 mapping pengampu aktif**; **10 pengguna Auth** tercatat. | Tidak berarti semua akun telah login sukses di aplikasi. |
+| Izin/lampiran | Bucket bukti privat; batas **524288 byte (512 KiB)** per file. | Uji unggah, akses/revokasi, PDF dan preview nyata belum PASS. |
+| Pemeriksaan distribusi | ZIP audit PASS, aturan `.gitignore` PASS; dua command Git tracking/history **dilaporkan kosong** dan diterima untuk penutupan F-03 sesuai scope. | Bukan jaminan absolut semua representasi secret atau history remote sudah diperiksa. |
+
+**Perubahan akhir F-02 yang relevan:** `lib/features/academic/academic_notification.dart`, `test/m2_notification_test.dart`, `docs/f02_r01_notification_detail_closeout.md`. Tidak perlu mengubah aturan SQL/tenggat atau migrasi Cloud kembali hanya untuk tes notifikasi. Perbaikan finder scrolling tidak memakai `skip`, tidak mematikan assertion, dan tidak mengubah bisnis KRS atau pembayaran.
+
+**Perubahan status F-06:** catatan dan panduan F-06 (termasuk `docs/m2_rev5_operasional_aktif.md` dan arsip historis) merupakan dokumentasi terbaru. Jalur Ollama/chatbot lokal serta izin berbasis memori proses pada bagian audit awal dokumen ini adalah **riwayat**, bukan perilaku SIAKAD Cloud yang digunakan sekarang.
+
+### R.4 Checklist penerimaan F-07 / Planning 8 — BELUM DILAKSANAKAN
+
+Semua kasus di bawah **PENDING / NOT TESTED pada baseline final** kecuali subtes terarah yang secara eksplisit tercantum di R.3. Gunakan fixture yang terisolasi, otorisasi yang sah, dan **jangan mengubah data operasional Dante, KRS approved, akun, atau jam server hanya demi meloloskan tes**.
+
+1. **Baseline dan regresi menyeluruh:** catat commit/hash versi final, Flutter/Dart, lockfile; `flutter doctor -v`, `flutter pub get`, `flutter analyze`, `flutter test` suite penuh, tes SQL/gateway yang relevan. Periksa dependency, format dan warning sebagai bukti tersendiri.
+2. **Build dan smoke:** `flutter build apk`, `flutter build web`; instal/buka Android dan web/Chrome nyata. Cek layar login, navigasi, jaringan, login ulang, refresh/restart, error dan performa dasar. Jangan mengklaim iOS/Windows build jika belum diuji.
+3. **Autentikasi dan privasi:** sepuluh akun demo sesuai penugasan bila relevan; login benar/salah, logout, sesi absolut **30 menit**, expiry/revoke/disabled, pertukaran akun ketika request berjalan, data/cache tidak tercampur; uji `anon`, role negatif, RLS dan akses file privat.
+4. **F-02 di dua platform:** `f02-window-review` **dan** `f02-legacy-review` pada Android serta web; buka detail, terapkan tombol aksi, status terbaru, `read_notification`, target periode/penerima, setelah pembayaran/cuti berubah, perubahan sesi, refresh dan offline. Widget 390/1200 bukan pengganti tes platform.
+5. **Registrasi dan pembayaran simulator:** periode belum buka/buka/tutup, batas tanggal `t−ε/t/t+ε`, bulan pendek/kabisat, registrasi Reguler/Karyawan, cuti, *legacy deadline*, peninjauan petugas, auto-leave sekali; cicilan 1×/3×/6×, QRIS/BCA simulasi, nominal tidak sesuai, penolakan, transaksi duplikat, verifikasi terlambat, dua verifier/retry.
+6. **KRS, kurikulum dan jadwal:** buat/edit/submit/approve/revisi KRS sesuai kewenangan, 19 SKS Dante, syarat/prasyarat/slot/satu agama, jadwal hari/minggu/UTS/UAS, kalender publikasi/revisi/cancel, dashboard konsisten; katalog versi berbeda dan ekivalensi kosong tidak dibuat menjadi data resmi.
+7. **Surat Izin Online Cloud:** Dante mengirim → Herman sebagai PA memutuskan → pengampu yang benar memutuskan; Yanto/BAP **monitor saja**, cek tujuh kelas, pengampu tidak berwenang, salah tahap, reject terminal, race/duplikat/stale version, riwayat/status/notification dan persistensi saat restart.
+8. **Lampiran privat, PDF dan kalender perangkat:** 0–3 bukti opsional, ukuran/tipe/timeout/hash, akses pihak lain, token kadaluarsa/revokasi, upload/download nyata dan preview PDF; import `.ics`, aplikasi kalender ada/tidak ada, WIB/durasi/all-day, cetak/share native, responsif 320/390/820/1280 dan teks besar.
+9. **Smart Chatbot SIAKAD:** respons berbasis data terbaru yang diizinkan, pilihan interaktif, profil/PA/registrasi/pembayaran/KRS/jadwal, data nilai/presensi yang belum tersedia tidak dikarang; permintaan data orang lain, prompt injection, mutasi, session stale dan pergantian akun harus ditangani aman.
+10. **Penutupan dengan bukti:** catat setiap kasus beserta **ID SRS dan M2-01–M2-32**, aktor tanpa password, versi/commit, waktu WIB, *expected vs actual*, hasil **PASS/PARTIAL/FAIL/NOT TESTED**, bukti screenshot/log yang telah disanitasi, issue dan hasil retest. Periksa seluruh FR/NFR dan kriterianya sebelum status M2 akhir diubah.
+
+Jangan menandai M2-01–M2-32 **PASS end-to-end** berdasarkan code review atau 48 tes terarah. Jika uji manual menemukan bug, buat patch kecil dan lakukan pengujian ulang terhadap kasus terdampak, lalu perbarui hasilnya secara faktual.
+
+### R.5 Pengendalian distribusi, Git dan dokumentasi
+
+- Simpan `USERS.md` **hanya di komputer lokal** untuk penggunaan demo; `.gitignore` harus tetap mengecualikannya, dan ZIP sumber yang dibagikan harus **sanitized**. Jangan memasukkan password, token, OTP atau service-role key ke laporan, screenshot, issue ataupun commit.
+- Sebelum commit/push, jalankan `git status --short`, `git diff --check` dan periksa file *staged*. Perubahan migrasi Supabase sudah diterapkan menurut baseline audit; **jangan menjalankan `db push` ulang tanpa migrasi baru yang sah dan review diff.**
+- Bukti pemeriksaan dua perintah Git khusus F-03 **tidak** sama dengan audit semua konten seluruh history; jika kelak muncul indikasi secret pernah dibagikan, periksa paparan yang konkret lalu rotasi hanya kredensial yang terdampak.
+- `project_progress.md` mencatat status dan bukti tanpa memuat kredensial. Dokumentasi `docs/m2_rev5_operasional_aktif.md` menjadi panduan aktif; README dan dokumen historis tetap dipertahankan untuk konteks, bukan dasar alur runtime baru.
+- Seluruh perubahan pada bagian R adalah **pembaruan dokumentasi saja**; tidak ada perubahan Flutter, migrasi, akun, data Cloud, atau hasil pengujian yang dilakukan oleh penulisan progress ini.
+
+### R.6 Keputusan handover dan milestone berikutnya
+
+**Status pada 28 November 2026:** **M2 November — Implementasi Planning 1–7 beserta koreksi SRS F-01–F-06 telah CLOSED sesuai scope. F-07 / Planning 8 menjadi satu-satunya fase penerimaan yang PENDING. M2 keseluruhan belum 100% selesai / belum accepted end-to-end.**
+
+**Urutan pekerjaan berikutnya:** lakukan pengujian penuh dari baseline terbaru → catat temuan dan retest → kumpulkan bukti penerimaan web + Android dan keamanan antarperan → audit hasil Planning 8 → **baru** ubah status keseluruhan M2 menjadi ACCEPTED jika setiap kriteria yang relevan telah lulus atau mempunyai pengecualian yang disepakati dan didokumentasikan. Tidak perlu mengulang F-01–F-06 tanpa bukti regresi baru.
+
+**Keterangan versi:** M1 tetap **ACCEPTED WITH TEST EXCEPTIONS** untuk AT-006/008/044/057 sesuai audit sebelumnya. Status M1 tidak otomatis berubah oleh penutupan koreksi M2 ini.
+

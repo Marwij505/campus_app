@@ -1,4 +1,22 @@
+> **STATUS PEMBACAAN (F-06 / 28 November 2026): JURNAL WORKFLOW/IMPLEMENTASI M2.** Angka migrasi, status pending/tes, penugasan dosen dan instruksi Cloud di bagian bertanggal lama adalah **riwayat checkpoint**, bukan prosedur rilis terkini. Gunakan [panduan operasional SRS Revisi 5](m2_rev5_operasional_aktif.md) sebagai sumber aktif; F-01/F-02/F-04/F-05 sudah di Cloud, KRS Dante 7/19 SKS, dan pengujian perangkat end-to-end tetap Planning 8.
+
+---
+
 # M2 November 2026 — Registrasi, pembayaran, KRS, jadwal
+
+## SRS Corrections F-02 — 28 November 2026 (patch lokal, belum terpasang Cloud)
+
+F-02 mengoreksi ketidaksesuaian antara **tenggat personal pembayaran pertama (satu bulan kalender sejak publikasi)** dan **penutupan registrasi/KRS pada periode akademik**. Keputusan simulasi yang digunakan dalam patch adalah *fail closed dan periksa petugas*, bukan memperpendek satu bulan atau membuka ulang kalender KRS secara diam-diam.
+
+- Untuk registrasi semester > 1 yang belum memiliki publikasi personal: `private.m2_sync` hanya menerbitkan `notice_at`/`first_due` jika satu bulan kalender dari jam server (WIB) dapat berakhir **tidak lebih lambat dari** kedua `registration_closes` dan `krs_closes`. Publikasi pertama tetap satu kali dan immutable. Periode semester 1 yang sudah lunas tidak berubah.
+- Jika jendela tidak cukup, server **tidak** menerbitkan tenggat personal baru, invoice baru, atau cuti otomatis untuk kasus tersebut. Notifikasi privat `f02-window-review` memberi instruksi menghubungi petugas akademik. Aksi pemilihan jalur, `plan`, dan `preview_plan` ditolak oleh server; pengajuan cuti sukarela yang masih dalam jendela dan memenuhi syarat tetap tersedia.
+- Tenggat lama yang **sudah terbit** setelah batas registrasi/KRS tidak diubah atau dibatalkan. Notifikasi `f02-legacy-review` menunjukkan konflik dan meminta pemeriksaan petugas. Pembayaran simulasi yang sebelumnya sudah dibuat tidak dipindah tanggalnya; batas KRS tetap berlaku. **Tidak ada perpanjangan KRS otomatis atau kebijakan kompensasi baru** tanpa keputusan akademik tersendiri.
+- Saat pengajuan cuti sukarela masih menunggu keputusan (`leave_pending`), transisi auto-leave tidak menimpa status pending. Setelah penolakan, pemeriksaan tenggat yang berlaku kembali dievaluasi pada snapshot/command berikutnya.
+- Guard berlaku di SQL server; Flutter hanya menonaktifkan kontrol yang tidak tersedia dan menampilkan penjelasan. Clock perangkat tidak menentukan kelayakan.
+
+**Batas keputusan bisnis:** mekanisme dispensasi atau perpanjangan khusus belum ditetapkan. Jika pemilik proyek memutuskan membuat dispensasi, buat spesifikasi dan otorisasi akademik terpisah, bukan mengubah tanggal periode atau mengaktifkan KRS seluruh mahasiswa. **Status F-02 tetap PARTIAL sampai tes lokal lulus, migrasi disetujui dan diterapkan ke Cloud, serta akses sesuai peran terverifikasi.**
+
+Perintah pengujian terarah: `flutter analyze`, `flutter test test/m2_academic_test.dart`, dan `deno test --cached-only --allow-read --allow-env --allow-sys tool/m2_sql_test.ts`. Uji akhir perangkat dan lintas akun tetap Planning 8.
 
 Status 22 November 2026: **IMPLEMENTASI SIAP — MENUNGGU VALIDASI AKHIR** untuk lingkup pembayaran simulator. Registrasi, pembayaran, KRS, jadwal, transisi, notifikasi dan kalender terhubung dalam source/cloud. UI pembayaran Dante–Yanto dan pengesahan KRS Dante–Herman telah lulus; batas validasi kalender dan skenario lainnya tercatat di bawah. Bukan status COMPLETED atau penerimaan dengan pengecualian.
 M1 tetap **ACCEPTED WITH TEST EXCEPTIONS**, AT-006/008/044/057 tidak berubah.

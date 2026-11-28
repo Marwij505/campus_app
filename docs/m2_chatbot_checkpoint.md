@@ -1,3 +1,7 @@
+> **STATUS PEMBACAAN (F-06 / 28 November 2026): LOG HISTORIS PLANNING 7.** Entri awal yang masih bertuliskan *menunggu tes*, *79 issue*, Ollama, atau *migration pending* merekam kondisi pada tanggal itu dan **bukan** status akhir. Panduan aktif sekarang adalah [Smart Chatbot SIAKAD](smart_chatbot.md) serta [SRS Revisi 5 operasional](m2_rev5_operasional_aktif.md). Implementasi F-05 memakai RPC profil M2 read-only; 23 migrasi Cloud tercatat. Jangan menjumlah tes historis tumpang tindih sebagai bukti full regression; itu tetap Planning 8.
+
+---
+
 # Planning 7 — checkpoint implementasi, 27 November 2026
 
 Status: implementasi siap untuk pengujian terminal pengguna; belum dinyatakan VERIFIED/selesai seluruhnya.

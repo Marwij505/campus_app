@@ -107,6 +107,24 @@ class SupabaseCampusChatRepository implements CampusChatRepository {
     }
     final now = DateTime.parse(session['server_now'] as String).toUtc();
     final data = <String, dynamic>{};
+    // F-05: the active M2 academic profile and permission PA must be read from
+    // authoritative registration/assignment data, not inferred from NIM or
+    // silently substituted for the older `students` profile fields.
+    // This RPC is read-only, session-bound and returns only the current user.
+    if (query.topic == CampusTopic.profile &&
+        profile.role == UserRole.student) {
+      final context = await rpc('m2_chat_profile_context');
+      if (context != null) {
+        if (context is! Map) {
+          throw const ProfileException('Konteks akademik tidak valid.');
+        }
+        final academic = Map<String, dynamic>.from(context);
+        if (academic['period_id'] is! String) {
+          throw const ProfileException('Periode akademik tidak valid.');
+        }
+        data['academic_profile'] = academic;
+      }
+    }
     if (query.topic == CampusTopic.permission) {
       // Stable, assignment-scoped inbox. Does not mark notices read or decide requests.
       final inbox = Map<String, dynamic>.from(
@@ -190,12 +208,11 @@ class SupabaseCampusChatRepository implements CampusChatRepository {
           );
           if (query.topic == CampusTopic.schedule &&
               (data['krs'] as Map?)?['status'] == 'approved') {
-            data['events'] =
-                (await read('m2_events', inColumn: 'offering_id', ids: ids))
-                    .where(
-                      (e) => !DateTime.parse(e['published_at']).isAfter(now),
-                    )
-                    .toList();
+            // Server projection enforces ownership/publication and masks future
+            // realization columns. Never fall back to direct table SELECT.
+            data['events'] = rows(
+              await rpc('m2_schedule', {'p_period': period}),
+            );
           }
         }
         if (query.topic == CampusTopic.payments) {

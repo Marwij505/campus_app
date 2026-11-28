@@ -65,8 +65,16 @@ class ReadServer extends SupabaseFixture {
     'm2_installments': [],
     'm2_allocations': [],
     'm2_payments': [],
-    'm2_events': [],
     'm2_equivalences': [],
+  };
+  List<Map<String, dynamic>> schedule = [];
+  Map<String, dynamic>? academicProfile = {
+    'period_id': 'p1',
+    'period_label': 'Periode fixture',
+    'entry_year': 2026,
+    'semester': 1,
+    'campus': 'Bekasi',
+    'advisor_name': 'Herman Suyanto',
   };
   @override
   Future<http.Response> handle(http.Request request) async {
@@ -74,8 +82,16 @@ class ReadServer extends SupabaseFixture {
     if (endpoint == 'profile_session_status' ||
         endpoint == 'm2_permission_inbox' ||
         endpoint == 'm2_reference_catalog' ||
+        endpoint == 'm2_schedule' ||
+        endpoint == 'm2_chat_profile_context' ||
         tables.containsKey(endpoint)) {
       requests.add(request);
+      if (endpoint == 'm2_chat_profile_context') {
+        return super.json(academicProfile);
+      }
+      if (endpoint == 'm2_schedule') {
+        return super.json(schedule);
+      }
       if (endpoint == 'profile_session_status') {
         return super.json(
           sessionValid
@@ -175,6 +191,63 @@ void main() {
     expect(daily.text, contains('csf101'));
     expect(daily.text, isNot(contains('bulan ini')));
   });
+  test('F-05: profile uses M2 academic facts and assignment PA, never NIM inference', () async {
+    final server = ReadServer();
+    addTearDown(server.dispose);
+    server.student['entry_year'] = null; // Intentionally missing legacy M1 data.
+    server.student['current_semester'] = null;
+    server.student['campus'] = 'Kampus metadata lama';
+    server.student['advisor_name'] = 'PA biodata lama';
+    await server.client.auth.setSession('test-refresh');
+    server.requests.clear();
+    final q = CampusAnswers.query('profil saya')!;
+    final data = await SupabaseCampusChatRepository(server.client).load(q);
+    final answer = CampusAnswers.reply(q, data);
+    expect(answer, contains('Angkatan akademik: 2026'));
+    expect(answer, contains('Semester akademik: 1'));
+    expect(answer, contains('Kampus akademik: Bekasi'));
+    expect(answer, contains('Dosen PA penugasan izin: Herman Suyanto'));
+    expect(answer, contains('PA pada biodata lama: PA biodata lama'));
+    expect(answer, contains('Periode fixture'));
+    expect(answer, contains('28/11/2026 00:30 WIB'));
+    expect(server.requests.where((r) =>
+      r.url.path.endsWith('/rpc/m2_chat_profile_context')), hasLength(1));
+    for (final req in server.requests) {
+      expect(req.url.path, isNot(contains('m2_snapshot')));
+      expect(req.url.path, isNot(contains('m2_command')));
+      expect(req.url.path, isNot(contains('m2_permission_advisors')));
+      expect(req.url.path, isNot(contains('auth/users')));
+    }
+  });
+  test('F-05: when M2 registration is absent, do not invent academic facts', () async {
+    final server = ReadServer()..academicProfile = null;
+    addTearDown(server.dispose);
+    await server.client.auth.setSession('test-refresh');
+    final q = CampusAnswers.query('profil saya')!;
+    final answer = CampusAnswers.reply(
+      q, await SupabaseCampusChatRepository(server.client).load(q),
+    );
+    expect(answer, contains('Registrasi akademik M2 belum tersedia'));
+    expect(answer, contains('Angkatan biodata: belum tersedia'));
+    expect(answer, contains('penugasan izin belum terverifikasi'));
+    expect(answer, isNot(contains('Angkatan akademik: 2026')));
+  });
+  test('F-05: lecturers do not call student academic profile context', () async {
+    final server = ReadServer();
+    addTearDown(server.dispose);
+    server.profile['role'] = 'lecturer';
+    server.staffIdentity = {
+      'user_id': SupabaseFixture.id,
+      'login_id': '0314119001',
+    };
+    await server.client.auth.setSession('test-refresh');
+    server.requests.clear();
+    await SupabaseCampusChatRepository(server.client).load(
+      CampusAnswers.query('profil saya')!,
+    );
+    expect(server.requests.any((r) =>
+      r.url.path.endsWith('/rpc/m2_chat_profile_context')), isFalse);
+  });
   test('7 final: monthly WIB boundaries and UTS/UAS union', () {
     Map<String, dynamic> event(String name, String kind, String time) => {
       'offering_id': 'o',
@@ -266,6 +339,39 @@ void main() {
       );
     },
   );
+  test('F-01: schedule uses fresh read-only server projection, never raw events', () async {
+    final server = ReadServer();
+    addTearDown(server.dispose);
+    await server.client.auth.setSession('test-refresh');
+    server.requests.clear();
+    final repo = SupabaseCampusChatRepository(server.client);
+    const query = CampusQuery(CampusTopic.schedule, 'jadwal saya');
+    server.schedule = [
+      {'id': 'published', 'realization': null, 'realized_at': null},
+    ];
+    final first = await repo.load(query);
+    expect(first.data['events'], server.schedule);
+    server.schedule = [];
+    expect((await repo.load(query)).data['events'], isEmpty);
+    final calls = server.requests
+        .where((r) => r.url.path.endsWith('/rpc/m2_schedule'))
+        .toList();
+    expect(calls, hasLength(2));
+    for (final call in calls) {
+      expect(jsonDecode(call.body), {'p_period': 'p1'});
+    }
+    for (final request in server.requests) {
+      expect(request.url.path, isNot(endsWith('/m2_events')));
+      expect(request.url.path, isNot(contains('m2_snapshot')));
+      expect(request.url.path, isNot(contains('m2_command')));
+      if (request.method != 'GET') {
+        expect(
+          request.url.path.split('/').last,
+          isIn(['profile_session_status', 'm2_schedule']),
+        );
+      }
+    }
+  });
   test('7: future curriculum semester uses current curriculum, without requiring future registration', () async {
     final server = ReadServer();
     addTearDown(server.dispose);

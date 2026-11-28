@@ -48,6 +48,13 @@ AcademicNotificationDetail notificationDetail(
   final kind = parts.first;
   final id = parts.length > 1 ? parts[1] : null;
 
+  // F-02 review events are issued by m2_sync for this student's own period.
+  // Resolve them from the FRESH snapshot, never from historical event text.
+  // The same Flutter resolver is used on Android and Flutter web.
+  if (kind == 'f02-window-review' || kind == 'f02-legacy-review') {
+    return _f02RegistrationReviewDetail(s, kind, status);
+  }
+
   Json? invoice, installment, payment;
   if (['invoice', 'settled'].contains(kind)) {
     invoice = s.invoices.where((v) => v['id'] == id).firstOrNull;
@@ -226,4 +233,77 @@ AcademicNotificationDetail notificationDetail(
     );
   }
   return unavailable;
+}
+
+/// Current registration status behind the two F-02 review notifications.
+/// Caller has already checked that the notice ID belongs to this snapshot and
+/// period. The resolver does not grant access or trigger any backend writes.
+AcademicNotificationDetail _f02RegistrationReviewDetail(
+  AcademicSnapshot s,
+  String kind,
+  String Function(dynamic) status,
+) {
+  final registration = s.registration;
+  final period = s.period;
+  final isWindowReview = kind == 'f02-window-review';
+  final state = registration['status'];
+  final firstPaid = registration['initial_paid_at'] != null;
+  final hasDue = registration['first_due'] != null;
+  final deadlineConflict = s.personalDeadlineAfterAcademicClose;
+
+  late final String latest;
+  var presentation = NotificationPresentation.information;
+  if (firstPaid) {
+    latest = 'Pembayaran pertama sudah terverifikasi. Registrasi: ${status(state)}.';
+    presentation = NotificationPresentation.complete;
+  } else if (state == 'active') {
+    latest = 'Registrasi kini aktif. Periksa status KRS pada periode ini.';
+    presentation = NotificationPresentation.complete;
+  } else if (state == 'leave_pending') {
+    latest = 'Pengajuan cuti sedang menunggu keputusan petugas.';
+    presentation = NotificationPresentation.active;
+  } else if (state == 'leave_approved' || state == 'auto_leave') {
+    latest = 'Status registrasi kini: ${status(state)}. Hubungi petugas akademik untuk tindak lanjut.';
+  } else if (deadlineConflict) {
+    latest = 'Tenggat pembayaran pribadi lama melampaui batas registrasi/KRS. Perlu pemeriksaan petugas akademik.';
+    presentation = NotificationPresentation.active;
+  } else if (hasDue) {
+    latest = 'Tenggat pembayaran pribadi kini tersedia. Batas registrasi dan KRS tetap berlaku.';
+    presentation = NotificationPresentation.active;
+  } else if (isWindowReview) {
+    latest = 'Belum ada tenggat pembayaran pribadi baru. Registrasi memerlukan pemeriksaan petugas akademik.';
+    presentation = NotificationPresentation.active;
+  } else {
+    latest = 'Tenggat pembayaran pribadi saat ini belum ditetapkan. Periksa status registrasi dengan petugas akademik.';
+    presentation = NotificationPresentation.active;
+  }
+
+  return AcademicNotificationDetail(
+    isWindowReview
+        ? 'Detail tinjauan jendela registrasi'
+        : 'Detail tinjauan tenggat pembayaran lama',
+    latest,
+    [
+      'Periode: ${period['label'] ?? s.periodId ?? 'Belum tersedia'}',
+      'Semester: ${registration['semester'] ?? '-'} · Status registrasi: ${status(state)}',
+      'Jalur: ${status(registration['track'])}',
+      'Jendela registrasi: ${academicTime(period['registration_opens'])}–${academicTime(period['registration_closes'])}',
+      'Jendela KRS: ${academicTime(period['krs_opens'])}–${academicTime(period['krs_closes'])}',
+      'Tenggat pembayaran pribadi: ${academicTime(registration['first_due'])}',
+      'Pembayaran pertama: ${firstPaid ? 'Terverifikasi' : 'Belum terverifikasi'}',
+      if (isWindowReview)
+        'Pemberitahuan satu bulan penuh hanya dapat diterbitkan jika muat sebelum penutupan registrasi dan KRS. Notifikasi ini tidak membuat tenggat atau cuti otomatis baru.',
+      if (!isWindowReview)
+        'Tenggat pribadi lama tidak dipendekkan secara retroaktif dan tidak memperpanjang jendela registrasi atau KRS.',
+      if (deadlineConflict)
+        'Tenggat pribadi masih melewati batas akademik. Tidak ada perpanjangan KRS otomatis.',
+      if (registration['reason'] != null)
+        'Catatan registrasi saat ini: ${registration['reason']}',
+      if (firstPaid || state == 'active')
+        'Tindakan: Periksa status registrasi, tagihan dan KRS terbaru pada halaman akademik.',
+      if (!firstPaid && state != 'active')
+        'Tindakan: Hubungi petugas akademik untuk pemeriksaan dan langkah selanjutnya. Jangan berasumsi pembayaran atau KRS diperpanjang otomatis.',
+    ],
+    presentation: presentation,
+  );
 }

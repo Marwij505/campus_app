@@ -776,6 +776,15 @@ class _AcademicPageState extends State<AcademicPage>
           'Tenggat pembayaran pertama',
           s.registration['first_due'],
         ),
+      if (s.needsAcademicRegistrationReview)
+        const Text(
+          'Registrasi otomatis belum tersedia: jangka waktu pembayaran satu bulan tidak muat sebelum penutupan registrasi/KRS. Hubungi petugas akademik.',
+        ),
+      if (s.personalDeadlineAfterAcademicClose &&
+          s.registration['initial_paid_at'] == null)
+        const Text(
+          'Tenggat pembayaran lama melewati batas akademik. Jadwal pembayaran tidak dipersingkat, tetapi KRS tidak otomatis diperpanjang. Hubungi petugas akademik.',
+        ),
     ]),
     _card('Pilihan registrasi', [
       const Text(
@@ -801,7 +810,7 @@ class _AcademicPageState extends State<AcademicPage>
               if (reason != null) _act('request_leave', {'reason': reason});
             },
             enabled:
-                s.canRegister &&
+                s.canRequestLeave &&
                 s.registration['leave_eligible'] == true &&
                 s.registration['initial_paid_at'] == null,
           ),

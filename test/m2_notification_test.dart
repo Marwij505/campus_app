@@ -119,8 +119,9 @@ Future<void> openNotifications(
   WidgetTester tester,
   NotificationRepository repo, {
   String initialTab = 'Notifikasi',
+  Size surface = const Size(1100, 1600),
 }) async {
-  await tester.binding.setSurfaceSize(const Size(1100, 1600));
+  await tester.binding.setSurfaceSize(surface);
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
     MaterialApp(
@@ -275,6 +276,156 @@ void main() {
       );
     }
   });
+
+  test('F-02 review notifications show authoritative deadlines and instructions', () {
+    final s = notificationFixture();
+    s['server_now'] = '2026-09-19T10:00:00+07:00';
+    final registration = s['registration'] as Json;
+    registration.addAll({
+      'semester': 2,
+      'status': 'inactive',
+      'initial_paid_at': null,
+      'first_due': null,
+    });
+    final window = resolve(
+      s, notice('f02-window-review', category: 'registration'),
+    );
+    expect(window.title, 'Detail tinjauan jendela registrasi');
+    expect(window.status, contains('memerlukan pemeriksaan'));
+    expect(window.lines.join(' '), contains('Ganjil 2026/2027'));
+    expect(window.lines.join(' '), contains('Jendela registrasi:'));
+    expect(window.lines.join(' '), contains('Jendela KRS:'));
+    expect(window.lines.join(' '), contains('Belum ditetapkan'));
+    expect(window.lines.join(' '), contains('petugas akademik'));
+    expect(window.lines.join(' '), isNot(contains('Tagihan: invoice-1')));
+
+    registration['first_due'] = '2026-10-20T00:00:00+07:00';
+    final legacy = resolve(
+      s, notice('f02-legacy-review', category: 'registration'),
+    );
+    expect(legacy.title, 'Detail tinjauan tenggat pembayaran lama');
+    expect(legacy.status, contains('melampaui batas'));
+    expect(legacy.lines.join(' '), contains('20/10/2026 00:00 WIB'));
+    expect(legacy.lines.join(' '), contains('tidak dipendekkan'));
+    expect(legacy.lines.join(' '), contains('Tidak ada perpanjangan KRS otomatis'));
+  });
+
+  test('F-02 notification details recheck latest state, not historical body', () {
+    final s = notificationFixture();
+    final registration = s['registration'] as Json;
+    registration.addAll({
+      'semester': 2,
+      'status': 'inactive',
+      'initial_paid_at': null,
+      'first_due': null,
+    });
+    final n = notice('f02-window-review', category: 'registration');
+    expect(resolve(s, n).presentation, NotificationPresentation.active);
+
+    registration['status'] = 'leave_pending';
+    expect(resolve(s, n).status, contains('menunggu keputusan'));
+
+    registration['status'] = 'active';
+    registration['initial_paid_at'] = '2026-09-19T12:00:00+07:00';
+    final completed = resolve(s, n);
+    expect(completed.status, contains('sudah terverifikasi'));
+    expect(completed.presentation, NotificationPresentation.complete);
+    expect(completed.lines.join(' '), contains('Pembayaran pertama: Terverifikasi'));
+
+    final oldReview = resolve(
+      s, notice('f02-legacy-review', category: 'registration'),
+    );
+    expect(oldReview.presentation, NotificationPresentation.complete);
+    expect(oldReview.status, contains('sudah terverifikasi'));
+    expect(oldReview.lines.join(' '), contains('jendela registrasi atau KRS'));
+  });
+
+  test('F-02 detail never resolves an unowned, removed or wrong-period notice', () {
+    final s = notificationFixture();
+    final owned = notice('f02-window-review', category: 'registration');
+    s['notifications'] = [owned];
+    final snapshot = AcademicSnapshot(s);
+    expect(
+      notificationDetail(snapshot, owned, academicStatus).title,
+      'Detail tinjauan jendela registrasi',
+    );
+    for (final other in [
+      notice('f02-window-review', id: 'another', category: 'registration'),
+      notice('f02-window-review', period: '2025-2', category: 'registration'),
+      notice('f02-legacy-review', id: 'another', category: 'registration'),
+    ]) {
+      expect(
+        notificationDetail(snapshot, other, academicStatus).title,
+        'Detail tidak tersedia',
+      );
+    }
+    s['notifications'] = [];
+    expect(
+      notificationDetail(AcademicSnapshot(s), owned, academicStatus).title,
+      'Detail tidak tersedia',
+    );
+  });
+
+  for (final caseData in [
+    (key: 'f02-window-review', surface: const Size(390, 900)),
+    (key: 'f02-legacy-review', surface: const Size(1200, 1000)),
+  ]) {
+    testWidgets('F-02 ${caseData.key} detail works on Flutter at ${caseData.surface.width}px', (tester) async {
+      final store = notificationFixture();
+      store['server_now'] = '2026-09-19T10:00:00+07:00';
+      (store['registration'] as Json).addAll({
+        'semester': 2,
+        'status': 'inactive',
+        'initial_paid_at': null,
+        'first_due': caseData.key == 'f02-legacy-review'
+            ? '2026-10-20T00:00:00+07:00'
+            : null,
+      });
+      store['notifications'] = [
+        notice(caseData.key, category: 'registration'),
+      ];
+      final repo = NotificationRepository(store);
+      await openNotifications(tester, repo, surface: caseData.surface);
+      // The page uses a lazy ListView. At phone widths the notification
+      // card can be below the viewport and its Text widgets don't exist yet.
+      // On desktop, ensureVisible(Text) may leave the actual button outside
+      // the hit-test area. Find the button by scrolling the page, then center
+      // the button itself in the viewport before tapping it.
+      final pageScroll = find.descendant(
+        of: find.byType(AcademicPage),
+        matching: find.byType(Scrollable),
+      ).first;
+      final detailButton = find.widgetWithText(OutlinedButton, 'Buka detail');
+      await tester.scrollUntilVisible(
+        detailButton,
+        240,
+        scrollable: pageScroll,
+      );
+      await Scrollable.ensureVisible(
+        tester.element(detailButton),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
+      expect(detailButton, findsOneWidget);
+      expect(find.textContaining('Status terkini:'), findsOneWidget);
+      expect(
+        find.textContaining('Status terkini: Data terkait tidak tersedia'),
+        findsNothing,
+      );
+      await tester.tap(detailButton);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.textContaining('Jendela registrasi:'), findsOneWidget);
+      expect(find.textContaining('Jendela KRS:'), findsOneWidget);
+      expect(find.textContaining('Tindakan: Hubungi petugas'), findsOneWidget);
+      expect(find.text('Detail tidak tersedia'), findsNothing);
+      expect(repo.writes.single['action'], 'read_notification');
+      expect(repo.writes.single['period'], '2026-1');
+      await tester.tap(find.text('Tutup'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tandai dibaca'), findsNothing);
+    });
+  }
 
   test('Unknown, missing and foreign notification references never fall back to another entity', () {
     final s = notificationFixture();

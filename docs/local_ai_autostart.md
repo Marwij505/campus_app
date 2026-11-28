@@ -1,3 +1,7 @@
+> **STATUS PEMBACAAN (F-06 / 28 November 2026): REFERENSI SETUP OLLAMA LEGACY/OPSIONAL.** Skrip autostart dapat masih bekerja di terminal pengembangan tertentu, tetapi **Smart Chatbot SIAKAD aktif adalah deterministik dan tidak memerlukan Ollama**. Untuk pemakaian SIAKAD, gunakan [panduan aktif](smart_chatbot.md), bukan memasang/unduh model sebagai prasyarat. Mengatur `$env:CAMPUS_SKIP_AI = '1'` dapat menghindari persiapan AI melalui pengait yang mendukungnya. Rincian di bawah menjelaskan perilaku skrip lama dan tetap dipertahankan sebagai referensi.
+
+---
+
 # Ollama otomatis saat flutter run
 
 ## Langsung dari clone/pull di VS Code Windows

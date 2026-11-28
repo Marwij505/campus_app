@@ -1,3 +1,7 @@
+> **STATUS PEMBACAAN (F-06 / 28 November 2026): CATATAN IMPLEMENTASI HISTORIS.** Baca [panduan Izin Online Cloud aktif](izin_online.md) dan [panduan operasional SRS Revisi 5](m2_rev5_operasional_aktif.md) sebelum menjalankan tes. Entri bertanggal lebih awal yang menyebut `112233`, BAP memutuskan, pengampu hanya CSF101, atau migrasi 16/17/19 adalah **checkpoint pada waktunya**, bukan keadaan Cloud sekarang. Per 28 November, login BAP aktif adalah **`bap-demo-1`**; **7 pengampu** sudah terpetakan, serta 23 migrasi sampai F-05. Pengujian langsung aplikasi tetap Planning 8. Riwayat di bawah tidak dihapus.
+
+---
+
 # Planning 6 — Surat Izin Online Cloud
 
 ## Resolver pengampu terselesaikan — 27 November 2026

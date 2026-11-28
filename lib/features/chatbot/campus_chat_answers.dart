@@ -199,13 +199,48 @@ class CampusAnswers {
     }
     switch (q.topic) {
       case CampusTopic.profile:
+        // F-05: M1 biodata is still valid as a personal profile, but the
+        // dashboard's active M2 semester, cohort and campus come from the
+        // registration. The PA for permission approval is a separate role
+        // assignment, not the possibly stale M1 advisor_name field.
+        final academic = Map<String, dynamic>.from(
+          d['academic_profile'] as Map? ?? {},
+        );
+        final hasPeriod = academic['period_id'] is String;
+        String display(dynamic value) =>
+            value == null || value.toString().trim().isEmpty
+                ? 'belum tersedia'
+                : value.toString();
         answer =
             'Profil akun yang sedang masuk:\n${p.name ?? 'Nama belum tersedia'} · ${p.nim}\n'
-            'Peran: ${p.role.name}\nProgram studi: ${p.major ?? 'belum tersedia'}\nFakultas: ${p.faculty ?? 'belum tersedia'}\nAngkatan: ${p.entryYear ?? 'belum tersedia'}';
-        answer +=
-            '\nKampus: ${p.campus ?? 'belum tersedia'}\n'
-            'Dosen PA: ${p.advisor ?? 'belum tersedia'}\n'
-            'Email kampus: ${p.campusEmail ?? 'belum tersedia'}';
+            'Peran: ${p.role.name}\nProgram studi: ${display(p.major)}\n'
+            'Fakultas: ${display(p.faculty)}';
+        if (hasPeriod) {
+          answer +=
+              '\nPeriode akademik: ${display(academic['period_label'])} '
+              '(${academic['period_id']})\n'
+              'Angkatan akademik: ${display(academic['entry_year'])}\n'
+              'Semester akademik: ${display(academic['semester'])}\n'
+              'Kampus akademik: ${display(academic['campus'])}\n'
+              'Dosen PA penugasan izin: ${display(academic['advisor_name'])}\n'
+              'Sumber konteks aktif: registrasi M2; PA izin: penugasan periode aktif.';
+          if (p.advisor != null &&
+              p.advisor!.trim().isNotEmpty &&
+              p.advisor != academic['advisor_name']) {
+            answer +=
+                '\nPA pada biodata lama: ${p.advisor} '
+                '(informasi profil, bukan penentu kewenangan izin).';
+          }
+        } else {
+          answer +=
+              '\nRegistrasi akademik M2 belum tersedia untuk akun ini.\n'
+              'Angkatan biodata: ${display(p.entryYear)}\n'
+              'Semester biodata: ${display(p.semester)}\n'
+              'Kampus biodata: ${display(p.campus)}\n'
+              'Dosen PA biodata: ${display(p.advisor)} '
+              '(penugasan izin belum terverifikasi).';
+        }
+        answer += '\nEmail kampus: ${display(p.campusEmail)}';
       case CampusTopic.khs:
         answer = 'Data KHS, nilai mata kuliah, IPK, dan IPS resmi belum tersedia pada integrasi ini. Tidak dapat menghitung nilai dari KRS atau menganggapnya nol.';
       case CampusTopic.attendance:

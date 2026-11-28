@@ -1,3 +1,7 @@
+> **STATUS PEMBACAAN (F-06 / 28 November 2026): CATATAN RIWAYAT AI LOKAL.** Pengujian prompt/model dan Ollama di bawah bukan cakupan chatbot SIAKAD aktif. Baca [chatbot aktif](smart_chatbot.md) dan [SRS Revisi 5](m2_rev5_operasional_aktif.md); F-07/Planning 8 membutuhkan regresi baseline akhir. Catatan asli dipertahankan untuk perbandingan historis.
+
+---
+
 # Upgrade Smart Chatbot tanpa data akademik
 
 Implementasi 19 Oktober 2026 mengacu pada materi pengguna **Upgrading The Quality of Ollama AI.txt**. Fokusnya tahap 1–2 dan penjelasan kesiapan layanan tahap 3. Tidak ada database, mahasiswa dummy baru, dokumen kebijakan, penerima layanan, atau transaksi yang dibuat seolah nyata.

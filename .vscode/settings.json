@@ -15,7 +15,9 @@
   },
   "terminal.integrated.defaultProfile.windows": "Campus App (AI otomatis)",
   "terminal.integrated.cwd": "${workspaceFolder}",
+  "deno.enable": true,
   "deno.enablePaths": [
+    "tool",
     "./supabase/functions"
   ],
   "cmake.ignoreCMakeListsMissing": true
