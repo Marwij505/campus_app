@@ -65,8 +65,10 @@ flutter run -d chrome
 | `BAP001` | `123456` | Pemeriksa izin BAP |
 | `DOS001` | `123456` | Dosen penerima hasil |
 | `DOS002` | `123456` | Dosen penerima hasil |
+| `KEU001` | `123456` | Staf keuangan (dashboard UKT) |
+| `KEU002` | `123456` | Staf keuangan kedua (verifikator) |
 
-Akun mahasiswa menampilkan keadaan tanpa data akademik. Akun BAP/dosen membuka kotak masuk Izin Online. Semua kredensial khusus simulasi. Kedua dosen uji sengaja bernama sama; penerima ditentukan oleh kode unik. Lihat [panduan mencoba alur izin](docs/izin_online.md).
+Akun mahasiswa menampilkan keadaan tanpa data akademik. Akun BAP/dosen membuka kotak masuk Izin Online. Akun `KEU001`/`KEU002` membuka dashboard keuangan UKT (lihat [panduan](docs/keuangan_ukt.md)). Semua kredensial khusus simulasi. Kedua dosen uji sengaja bernama sama; penerima ditentukan oleh kode unik. Lihat [panduan mencoba alur izin](docs/izin_online.md).
 
 ### Batasan Demo
 

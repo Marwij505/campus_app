@@ -53,6 +53,7 @@ class _LeavePageState extends State<LeavePage> {
         UserRole.student => 'Izin Online',
         UserRole.bap => 'BAP · Pemeriksaan Izin',
         UserRole.lecturer => 'Dosen · Hasil Izin',
+        UserRole.finance => 'Izin Online',
       };
       return LeaveShell(
         title: title,
@@ -69,6 +70,7 @@ class _LeavePageState extends State<LeavePage> {
                 UserRole.student => 'Ajukan izin ke BAP, pantau pemeriksaan, lalu unduh hasil PDF untuk diteruskan manual. Hasil final juga tersedia bagi dosen sesuai kode.',
                 UserRole.bap => 'BAP adalah unit pemeriksa izin. Tinjau bukti, rentang tanggal, dan kode dosen sebelum memutuskan. Berita Acara Perkuliahan merupakan dokumen kegiatan, bukan akun penerima.',
                 UserRole.lecturer => 'Hanya hasil final yang ditujukan ke kode akunmu ditampilkan. Hasil tersedia tidak berarti presensi sudah berubah.',
+                UserRole.finance => 'Akun keuangan tidak memiliki kotak masuk izin.',
               }),
               const SizedBox(height: 16),
               if (user.role == UserRole.student)

@@ -16,6 +16,8 @@ import 'data/dashboard_repository.dart';
 import 'data/student_profile.dart';
 import 'features/auth/login_page.dart';
 import 'features/dashboard/dashboard_page.dart';
+import 'features/finance/finance_dashboard_page.dart';
+import 'features/finance/finance_repository.dart';
 import 'features/leave/leave_repository.dart';
 import 'features/leave/leave_page.dart';
 
@@ -81,6 +83,8 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   final _service = AuthService();
   // Antrean simulasi bertahan saat berganti akun untuk mencoba alur lintas peran.
   late final _leaves = LeaveRepository(session: () => _service.currentUser);
+  // Data keuangan UKT juga simulasi lokal dan hilang saat aplikasi ditutup.
+  late final _finance = FinanceRepository(session: () => _service.currentUser);
 
   // null berarti pengguna belum login atau sudah keluar.
   StudentProfile? _student;
@@ -192,6 +196,7 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     // Hapus sesi ketika AuthGate dibuang.
     _service.logout();
     _leaves.dispose();
+    _finance.dispose();
 
     super.dispose();
   }
@@ -219,6 +224,12 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
             key: const ValueKey('login'),
             service: _service,
             onLogin: _onLogin,
+          )
+        : _student!.role == UserRole.finance
+        ? FinanceDashboardPage(
+            key: ValueKey('finance-${_student!.nim}'),
+            repository: _finance,
+            onLogout: _logout,
           )
         : _student!.role != UserRole.student
         ? LeavePage(

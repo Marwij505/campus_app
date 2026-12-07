@@ -72,13 +72,15 @@ class AuthService {
     // await menunggu tanpa menghentikan tampilan aplikasi.
     await Future<void>.delayed(const Duration(milliseconds: 800));
 
-    // Akun mahasiswa, pemeriksa BAP, dan dosen khusus simulasi lokal.
+    // Akun mahasiswa, pemeriksa BAP, dosen, dan staf keuangan khusus simulasi lokal.
     final validIdentity = [
       '20240801001',
       '20240801002',
       'BAP001',
       'DOS001',
       'DOS002',
+      'KEU001',
+      'KEU002',
     ].contains(identity);
 
     // Identitas atau password salah sudah cukup untuk menolak login.
@@ -96,6 +98,7 @@ class AuthService {
       role: switch (identity) {
         'BAP001' => UserRole.bap,
         'DOS001' || 'DOS002' => UserRole.lecturer,
+        'KEU001' || 'KEU002' => UserRole.finance,
         _ => UserRole.student,
       },
     );

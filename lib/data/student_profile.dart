@@ -6,7 +6,7 @@
 /// Data identitas mahasiswa. null berarti server belum menyediakan nilainya.
 /// Jangan isi angka 0 untuk menggantikan IPK yang belum diketahui.
 // Satu objek mewakili identitas dan ringkasan nilai seorang mahasiswa.
-enum UserRole { student, bap, lecturer }
+enum UserRole { student, bap, lecturer, finance }
 
 class StudentProfile {
   // Constructor menerima data/pengaturan awal ketika objek ini dibuat.

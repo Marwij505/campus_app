@@ -46,6 +46,8 @@ class LeaveRepository extends ChangeNotifier {
     UserRole.bap => true,
     UserRole.student => row.studentId == user.nim,
     UserRole.lecturer => row.decided && row.recipients.contains(user.nim),
+    // Staf keuangan tidak membaca pengajuan izin.
+    UserRole.finance => false,
   };
 
   List<LeaveRequest> get inbox {
