@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 
 import 'core/app_motion.dart';
 import 'core/app_theme.dart';
+import 'core/supabase_config.dart';
 import 'data/auth_service.dart';
 import 'data/dashboard_repository.dart';
 import 'data/student_profile.dart';
@@ -20,9 +21,12 @@ import 'features/dashboard/dashboard_page.dart';
 import 'features/lecturer_dashboard/lecturer_dashboard_page.dart';
 import 'features/leave/leave_repository.dart';
 
-void main() {
+Future<void> main() async {
   // Siapkan Flutter sebelum menggunakan layanan dan aset.
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Inisialisasi koneksi backend Supabase.
+  await SupabaseConfig.initialize();
 
   // Daftarkan lisensi font untuk halaman lisensi standar Flutter.
   LicenseRegistry.addLicense(() async* {
