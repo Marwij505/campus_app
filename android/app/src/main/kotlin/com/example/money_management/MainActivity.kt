@@ -1,4 +1,4 @@
-package com.example.campus_app
+package com.example.money_management
 
 import io.flutter.embedding.android.FlutterActivity
 
