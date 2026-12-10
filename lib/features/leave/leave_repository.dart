@@ -46,10 +46,6 @@ class LeaveRepository extends ChangeNotifier {
     UserRole.bap => true,
     UserRole.student => row.studentId == user.nim,
     UserRole.lecturer => row.decided && row.recipients.contains(user.nim),
-<<<<<<< Updated upstream
-    // Staf keuangan tidak membaca pengajuan izin.
-=======
->>>>>>> Stashed changes
     UserRole.finance => false,
   };
 
@@ -74,7 +70,6 @@ class LeaveRepository extends ChangeNotifier {
 
   LeaveRequest _snapshot(LeaveRequest row, StudentProfile user) {
     final data = row.draft.copy();
-    // Dosen menerima hasil keputusan, bukti pendukung hanya untuk mahasiswa/BAP.
     if (user.role == UserRole.lecturer) data.attachments.clear();
     return LeaveRequest(
       id: row.id,
@@ -94,7 +89,6 @@ class LeaveRepository extends ChangeNotifier {
     );
   }
 
-  // Submit hanya menerima isian milik sesi aktif; NIM tidak diambil dari kolom bebas.
   String submit(LeaveDraft input, {String? revisionId, LeaveDraft? preview}) {
     _role(UserRole.student);
     final user = actor;
@@ -110,7 +104,6 @@ class LeaveRepository extends ChangeNotifier {
         'Hanya pengajuan milikmu yang diminta diperbaiki dapat dikirim ulang.',
       );
     }
-    // Identitas objek draf direset sesudah submit: klik ganda tidak membuat surat kedua.
     if (!identical(_drafts[user.nim], input)) {
       throw StateError('Draf sudah diajukan atau bukan draf sesi ini.');
     }
@@ -147,7 +140,6 @@ class LeaveRepository extends ChangeNotifier {
     return _drafts[actor.nim] = row.draft.copy();
   }
 
-  // PDF dan penerusan menjadi satu hasil: bila PDF gagal, keputusan belum disimpan.
   Future<void> review(
     String id,
     LeaveStatus decision,
@@ -216,7 +208,6 @@ class LeaveRepository extends ChangeNotifier {
     }
   }
 
-  // Dibaca hanya setelah tombol dosen ditekan; tersedia bukan berarti sudah dibaca.
   void markRead(String id) {
     _role(UserRole.lecturer);
     read(id);

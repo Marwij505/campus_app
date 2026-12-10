@@ -18,10 +18,6 @@ import 'features/auth/login_page.dart';
 import 'features/dashboard/dashboard_page.dart';
 import 'features/finance/finance_dashboard_page.dart';
 import 'features/finance/finance_repository.dart';
-<<<<<<< Updated upstream
-import 'features/leave/leave_repository.dart';
-=======
->>>>>>> Stashed changes
 import 'features/leave/leave_page.dart';
 import 'features/leave/leave_repository.dart';
 
@@ -41,7 +37,6 @@ void main() {
   runApp(const CampusApp());
 }
 
-/// Menetapkan tema, nama aplikasi, dan halaman pembuka.
 class CampusApp extends StatelessWidget {
   const CampusApp({
     super.key,
@@ -59,7 +54,6 @@ class CampusApp extends StatelessWidget {
   );
 }
 
-/// Memilih halaman login atau beranda berdasarkan sesi pengguna.
 class AuthGate extends StatefulWidget {
   const AuthGate({
     super.key,
@@ -75,10 +69,6 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   final _service = AuthService();
   late final _leaves = LeaveRepository(session: () => _service.currentUser);
-<<<<<<< Updated upstream
-  // Data keuangan UKT juga simulasi lokal dan hilang saat aplikasi ditutup.
-=======
->>>>>>> Stashed changes
   late final _finance = FinanceRepository(session: () => _service.currentUser);
 
   StudentProfile? _student;
@@ -149,10 +139,6 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     _service.logout();
     _leaves.dispose();
     _finance.dispose();
-<<<<<<< Updated upstream
-
-=======
->>>>>>> Stashed changes
     super.dispose();
   }
 

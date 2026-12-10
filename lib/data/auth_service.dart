@@ -41,23 +41,14 @@ class AuthService {
   }) async {
     await Future<void>.delayed(const Duration(milliseconds: 800));
 
-<<<<<<< Updated upstream
-    // Akun mahasiswa, pemeriksa BAP, dosen, dan staf keuangan khusus simulasi lokal.
-=======
->>>>>>> Stashed changes
     final validIdentity = [
       '20240801001',
       '20240801002',
       'BAP001',
       'DOS001',
       'DOS002',
-<<<<<<< Updated upstream
-      'KEU001',
-      'KEU002',
-=======
       'FIN001',
       'KEU001',
->>>>>>> Stashed changes
     ].contains(identity);
 
     if (!validIdentity || password != '123456') {
@@ -70,11 +61,7 @@ class AuthService {
       role: switch (identity) {
         'BAP001' => UserRole.bap,
         'DOS001' || 'DOS002' => UserRole.lecturer,
-<<<<<<< Updated upstream
-        'KEU001' || 'KEU002' => UserRole.finance,
-=======
         'FIN001' || 'KEU001' => UserRole.finance,
->>>>>>> Stashed changes
         _ => UserRole.student,
       },
     );
