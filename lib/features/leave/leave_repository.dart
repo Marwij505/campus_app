@@ -46,7 +46,10 @@ class LeaveRepository extends ChangeNotifier {
     UserRole.bap => true,
     UserRole.student => row.studentId == user.nim,
     UserRole.lecturer => row.decided && row.recipients.contains(user.nim),
+<<<<<<< Updated upstream
     // Staf keuangan tidak membaca pengajuan izin.
+=======
+>>>>>>> Stashed changes
     UserRole.finance => false,
   };
 

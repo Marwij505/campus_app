@@ -5,8 +5,8 @@
 
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'core/app_motion.dart';
@@ -18,14 +18,16 @@ import 'features/auth/login_page.dart';
 import 'features/dashboard/dashboard_page.dart';
 import 'features/finance/finance_dashboard_page.dart';
 import 'features/finance/finance_repository.dart';
+<<<<<<< Updated upstream
 import 'features/leave/leave_repository.dart';
+=======
+>>>>>>> Stashed changes
 import 'features/leave/leave_page.dart';
+import 'features/leave/leave_repository.dart';
 
 void main() {
-  // Siapkan Flutter sebelum menggunakan layanan dan aset.
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Daftarkan lisensi font untuk halaman lisensi standar Flutter.
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
       'Press Start 2P',
@@ -36,7 +38,6 @@ void main() {
     ], await rootBundle.loadString('assets/fonts/SpaceMono-OFL.txt'));
   });
 
-  // Mulai aplikasi dari widget utama.
   runApp(const CampusApp());
 }
 
@@ -47,8 +48,6 @@ class CampusApp extends StatelessWidget {
     this.dashboardRepository = const EmptyDashboardRepository(),
   });
 
-  // Sumber data beranda masih mengembalikan data kosong.
-  // Nantinya dapat diganti dengan repository yang memanggil API.
   final DashboardRepository dashboardRepository;
 
   @override
@@ -67,119 +66,77 @@ class AuthGate extends StatefulWidget {
     this.repository = const EmptyDashboardRepository(),
   });
 
-  // Teruskan sumber data ke dashboard setelah login.
   final DashboardRepository repository;
 
   @override
   State<AuthGate> createState() => _AuthGateState();
 }
 
-/// Menyimpan profil dan mengatur logout otomatis.
-///
-/// WidgetsBindingObserver mendengarkan perubahan status aplikasi,
-/// termasuk ketika aplikasi kembali aktif dari background.
 class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
-  // Satu layanan digunakan bersama untuk login, reset, dan logout.
   final _service = AuthService();
-  // Antrean simulasi bertahan saat berganti akun untuk mencoba alur lintas peran.
   late final _leaves = LeaveRepository(session: () => _service.currentUser);
+<<<<<<< Updated upstream
   // Data keuangan UKT juga simulasi lokal dan hilang saat aplikasi ditutup.
+=======
+>>>>>>> Stashed changes
   late final _finance = FinanceRepository(session: () => _service.currentUser);
 
-  // null berarti pengguna belum login atau sudah keluar.
   StudentProfile? _student;
-
-  // Timer untuk memeriksa sesi saat batas waktu tercapai.
   Timer? _sessionTimer;
 
   @override
   void initState() {
     super.initState();
-
-    // Mulai mendengarkan perubahan status aplikasi.
     WidgetsBinding.instance.addObserver(this);
   }
 
-  /// Menerima profil dari halaman login.
   void _onLogin(StudentProfile student) {
-    // Jangan memperbarui widget yang sudah ditutup.
     if (!mounted) return;
-
-    // Tolak pembukaan dashboard jika sesi sudah tidak valid.
     if (!_service.hasSession) {
       _service.logout();
       return;
     }
-
-    // Simpan profil agar build menampilkan dashboard.
     setState(() {
       _student = student;
     });
-
-    // Mulai menghitung sisa waktu menuju kedaluwarsa.
     _scheduleSessionCheck();
   }
 
-  /// Memasang timer berdasarkan sisa waktu yang sebenarnya.
   void _scheduleSessionCheck() {
-    // Hindari beberapa timer aktif bersamaan.
     _sessionTimer?.cancel();
-
-    // Tidak perlu timer jika widget ditutup atau pengguna belum login.
     if (!mounted || _student == null) return;
 
     final remaining = _service.remainingSession;
-
-    // Jika waktunya sudah habis, keluar sekarang.
     if (remaining <= Duration.zero) {
       _logout();
       return;
     }
-
-    // Timer sekali jalan; durasinya tidak memperpanjang sesi.
     _sessionTimer = Timer(remaining, _checkSession);
   }
 
-  /// Memeriksa ulang sesi berdasarkan waktu kedaluwarsa.
   void _checkSession() {
     if (!mounted || _student == null) return;
-
     if (!_service.hasSession) {
       _logout();
       return;
     }
-
-    // Jadwalkan ulang hanya untuk waktu sesi yang masih tersisa.
     _scheduleSessionCheck();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      // Timer dapat tertunda ketika aplikasi berada di background.
-      // Periksa kembali saat pengguna membuka aplikasi.
       _checkSession();
     }
   }
 
-  /// Menangani tombol Keluar maupun kedaluwarsa otomatis.
   void _logout() {
     if (_student != null) _leaves.clearDraft(_student!.nim);
-    // Hentikan timer dan hapus referensinya.
     _sessionTimer?.cancel();
     _sessionTimer = null;
-
-    // Hapus sesi pada layanan.
     _service.logout();
-
-    // Tidak perlu memperbarui halaman jika sudah ditutup/belum login.
     if (!mounted || _student == null) return;
-
-    // Tutup halaman atau dialog tambahan di atas halaman utama.
-    // Pengguna tidak ditinggalkan pada halaman yang memerlukan login.
     Navigator.of(context).popUntil((route) => route.isFirst);
-
-    // Mengosongkan profil membuat build memilih halaman login.
     setState(() {
       _student = null;
     });
@@ -187,28 +144,23 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    // Bersihkan timer agar tidak berjalan setelah widget ditutup.
     _sessionTimer?.cancel();
-
-    // Hentikan pemantauan perubahan status aplikasi.
     WidgetsBinding.instance.removeObserver(this);
-
-    // Hapus sesi ketika AuthGate dibuang.
     _service.logout();
     _leaves.dispose();
     _finance.dispose();
+<<<<<<< Updated upstream
 
+=======
+>>>>>>> Stashed changes
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => AnimatedSwitcher(
-    // Pertahankan transisi halus dari desain sebelumnya.
     duration: AppMotion.duration(context, 420),
     switchInCurve: Curves.easeOutCubic,
     switchOutCurve: Curves.easeInCubic,
-
-    // Gabungkan fade dengan perubahan skala kecil.
     transitionBuilder: (child, animation) => FadeTransition(
       opacity: animation,
       child: ScaleTransition(
@@ -216,9 +168,6 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
         child: child,
       ),
     ),
-
-    // Tanpa profil: tampilkan login.
-    // Dengan profil: tampilkan dashboard.
     child: _student == null
         ? LoginPage(
             key: const ValueKey('login'),
