@@ -1,19 +1,18 @@
 // Titik awal aplikasi dan pengatur perpindahan login/beranda.
-//
-// AuthService menentukan apakah sesi masih valid.
-// AuthGate mengatur timer dan memperbarui tampilan ketika sesi habis.
 
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/app_motion.dart';
 import 'core/app_theme.dart';
 import 'data/auth_service.dart';
 import 'data/dashboard_repository.dart';
 import 'data/student_profile.dart';
+import 'data/supabase_config.dart';
 import 'features/auth/login_page.dart';
 import 'features/dashboard/dashboard_page.dart';
 import 'features/finance/finance_dashboard_page.dart';
@@ -21,8 +20,15 @@ import 'features/finance/finance_repository.dart';
 import 'features/leave/leave_page.dart';
 import 'features/leave/leave_repository.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  if (SupabaseConfig.isConfigured) {
+    await Supabase.initialize(
+      url: SupabaseConfig.url,
+      publishableKey: SupabaseConfig.anonKey,
+    );
+  }
 
   LicenseRegistry.addLicense(() async* {
     yield LicenseEntryWithLineBreaks([
@@ -89,6 +95,9 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     setState(() {
       _student = student;
     });
+    if (SupabaseConfig.isConfigured) {
+      _finance.syncFromSupabase();
+    }
     _scheduleSessionCheck();
   }
 

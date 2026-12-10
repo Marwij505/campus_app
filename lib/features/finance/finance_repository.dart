@@ -1,9 +1,13 @@
-// Penyimpanan simulasi satu proses aplikasi untuk tagihan, pembayaran, dan
-// pengajuan cicilan/penundaan UKT. Tidak memakai jaringan atau database.
+// Penyimpanan keuangan UKT dengan sinkronisasi Supabase PostgreSQL
+// dan fallback simulasi lokal untuk pengujian offline/test.
+
+import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../data/student_profile.dart';
+import '../../data/supabase_config.dart';
 import 'finance_models.dart';
 
 class FinanceRepository extends ChangeNotifier {
@@ -21,7 +25,6 @@ class FinanceRepository extends ChangeNotifier {
   int _billSeq = 0, _paymentSeq = 0, _reliefSeq = 0;
   bool _disposed = false;
 
-  /// Akun aktif; hanya peran keuangan yang boleh membaca atau mengubah data.
   StudentProfile get actor {
     final user = session();
     if (_disposed || user == null) {
@@ -48,6 +51,118 @@ class FinanceRepository extends ChangeNotifier {
 
   DateTime get now => _now();
 
+  // --------------------------------------------------- Sinkronisasi Supabase
+
+  void _syncWrite(Future<void> Function(SupabaseClient db) job) {
+    if (!SupabaseConfig.isConfigured) return;
+    unawaited(
+      Future<void>(() async {
+        try {
+          await job(Supabase.instance.client);
+        } catch (e) {
+          debugPrint('Supabase sync error: $e');
+        }
+      }),
+    );
+  }
+
+  Future<void> syncFromSupabase() async {
+    if (!SupabaseConfig.isConfigured || _disposed) return;
+    try {
+      final db = Supabase.instance.client;
+      final billRows = await db.from('ukt_bills').select().order('id');
+      final payRows = await db.from('ukt_payments').select().order('id');
+      final relRows = await db.from('ukt_reliefs').select().order('id');
+      if (_disposed) return;
+
+      _bills.clear();
+      _payments.clear();
+      _reliefs.clear();
+      _penalties.clear();
+      _installmentPlans.clear();
+
+      for (final r in billRows) {
+        final id = r['id'] as String;
+        _bills[id] = UktBill(
+          id: id,
+          studentId: r['student_id'] as String,
+          studentName: r['student_name'] as String,
+          program: r['program'] as String,
+          semester: (r['semester'] as num).toInt(),
+          period: r['period'] as String,
+          amount: (r['amount'] as num).toInt(),
+          dueDate: DateTime.parse(r['due_date'] as String),
+          note: (r['note'] as String?) ?? '',
+          installmentApproved: (r['installment_approved'] as bool?) ?? false,
+        );
+        final penalty = (r['penalty'] as num?)?.toInt() ?? 0;
+        if (penalty > 0) _penalties[id] = penalty;
+        final plan = (r['installment_count'] as num?)?.toInt() ?? 1;
+        if (plan > 1) _installmentPlans[id] = plan;
+        _billSeq = _maxSeq(_billSeq, id);
+      }
+
+      for (final r in payRows) {
+        final id = r['id'] as String;
+        _payments[id] = UktPayment(
+          id: id,
+          billId: r['bill_id'] as String,
+          amount: (r['amount'] as num).toInt(),
+          method: PaymentMethod.values.firstWhere(
+            (m) => m.name == r['method'],
+            orElse: () => PaymentMethod.virtualAccount,
+          ),
+          paidAt: DateTime.parse(r['paid_at'] as String),
+          recordedBy: r['recorded_by'] as String,
+          reference: (r['reference'] as String?) ?? '',
+          status: PaymentStatus.values.firstWhere(
+            (s) => s.name == r['status'],
+            orElse: () => PaymentStatus.pending,
+          ),
+          reviewedBy: r['reviewed_by'] as String?,
+          reviewedAt: r['reviewed_at'] == null
+              ? null
+              : DateTime.parse(r['reviewed_at'] as String),
+          reviewNote: (r['review_note'] as String?) ?? '',
+        );
+        _paymentSeq = _maxSeq(_paymentSeq, id);
+      }
+
+      for (final r in relRows) {
+        final id = r['id'] as String;
+        _reliefs[id] = UktRelief(
+          id: id,
+          billId: r['bill_id'] as String,
+          type: ReliefType.values.firstWhere(
+            (t) => t.name == r['type'],
+            orElse: () => ReliefType.installment,
+          ),
+          reason: r['reason'] as String,
+          recordedBy: r['recorded_by'] as String,
+          recordedAt: DateTime.parse(r['recorded_at'] as String),
+          status: ReliefStatus.values.firstWhere(
+            (s) => s.name == r['status'],
+            orElse: () => ReliefStatus.pending,
+          ),
+          decidedBy: r['decided_by'] as String?,
+          decidedAt: r['decided_at'] == null
+              ? null
+              : DateTime.parse(r['decided_at'] as String),
+          decisionNote: (r['decision_note'] as String?) ?? '',
+        );
+        _reliefSeq = _maxSeq(_reliefSeq, id);
+      }
+      _changed();
+    } catch (e) {
+      debugPrint('Supabase fetch error: $e');
+    }
+  }
+
+  int _maxSeq(int current, String id) {
+    final numPart = int.tryParse(id.split('-').last) ?? 0;
+    return numPart > current ? numPart : current;
+  }
+
   // ---------------------------------------------------------------- Tagihan
 
   List<UktBill> get bills {
@@ -66,19 +181,16 @@ class FinanceRepository extends ChangeNotifier {
 
   int totalDue(UktBill bill) => bill.amount + penaltyOf(bill);
 
-  /// Total pembayaran yang sudah terverifikasi.
   int paidAmount(UktBill bill) => _payments.values
       .where((p) => p.billId == bill.id && p.status == PaymentStatus.verified)
       .fold(0, (sum, p) => sum + p.amount);
 
-  /// Pembayaran yang sudah dicatat tetapi belum diverifikasi.
   int pendingAmount(UktBill bill) => _payments.values
       .where((p) => p.billId == bill.id && p.status == PaymentStatus.pending)
       .fold(0, (sum, p) => sum + p.amount);
 
   int outstanding(UktBill bill) => totalDue(bill) - paidAmount(bill);
 
-  /// Sisa yang masih boleh dicatat: tagihan + denda dikurangi verified dan pending.
   int payable(UktBill bill) =>
       totalDue(bill) - paidAmount(bill) - pendingAmount(bill);
 
@@ -148,6 +260,22 @@ class FinanceRepository extends ChangeNotifier {
       note: note.trim(),
     );
     _bills[id] = row;
+    _syncWrite(
+      (db) => db.from('ukt_bills').insert({
+        'id': row.id,
+        'student_id': row.studentId,
+        'student_name': row.studentName,
+        'program': row.program,
+        'semester': row.semester,
+        'period': row.period,
+        'amount': row.amount,
+        'penalty': 0,
+        'due_date': row.dueDate.toIso8601String().split('T').first,
+        'note': row.note,
+        'installment_approved': row.installmentApproved,
+        'installment_count': 1,
+      }),
+    );
     _changed();
     return row;
   }
@@ -168,6 +296,9 @@ class FinanceRepository extends ChangeNotifier {
     } else {
       _penalties[billId] = amount;
     }
+    _syncWrite(
+      (db) => db.from('ukt_bills').update({'penalty': amount}).eq('id', billId),
+    );
     _changed();
   }
 
@@ -182,7 +313,6 @@ class FinanceRepository extends ChangeNotifier {
         .toList();
   }
 
-  /// Antrean verifikasi, yang tertua lebih dulu.
   List<UktPayment> get pendingPayments {
     _check();
     return _payments.values
@@ -190,7 +320,6 @@ class FinanceRepository extends ChangeNotifier {
         .toList();
   }
 
-  /// Semua pembayaran, terbaru lebih dulu.
   List<UktPayment> get payments {
     _check();
     return _payments.values.toList().reversed.toList();
@@ -252,6 +381,18 @@ class FinanceRepository extends ChangeNotifier {
       reference: ref,
     );
     _payments[id] = row;
+    _syncWrite(
+      (db) => db.from('ukt_payments').insert({
+        'id': row.id,
+        'bill_id': row.billId,
+        'amount': row.amount,
+        'method': row.method.name,
+        'paid_at': row.paidAt.toIso8601String(),
+        'recorded_by': row.recordedBy,
+        'reference': row.reference,
+        'status': row.status.name,
+      }),
+    );
     _changed();
     return row;
   }
@@ -264,10 +405,21 @@ class FinanceRepository extends ChangeNotifier {
         'Pembayaran harus diverifikasi akun lain, bukan pencatatnya.',
       );
     }
+    final at = _now();
     _payments[id] = row.review(
       status: PaymentStatus.verified,
       by: user.nim,
-      at: _now(),
+      at: at,
+    );
+    _syncWrite(
+      (db) => db
+          .from('ukt_payments')
+          .update({
+            'status': PaymentStatus.verified.name,
+            'reviewed_by': user.nim,
+            'reviewed_at': at.toIso8601String(),
+          })
+          .eq('id', id),
     );
     _changed();
   }
@@ -291,6 +443,16 @@ class FinanceRepository extends ChangeNotifier {
         by: user.nim,
         at: at,
       );
+      _syncWrite(
+        (db) => db
+            .from('ukt_payments')
+            .update({
+              'status': PaymentStatus.verified.name,
+              'reviewed_by': user.nim,
+              'reviewed_at': at.toIso8601String(),
+            })
+            .eq('id', row.id),
+      );
     }
     _changed();
     return targets.length;
@@ -302,11 +464,23 @@ class FinanceRepository extends ChangeNotifier {
     if (note.trim().isEmpty) {
       throw const FinanceException('Alasan penolakan wajib diisi.');
     }
+    final at = _now();
     _payments[id] = row.review(
       status: PaymentStatus.rejected,
       by: user.nim,
-      at: _now(),
+      at: at,
       note: note.trim(),
+    );
+    _syncWrite(
+      (db) => db
+          .from('ukt_payments')
+          .update({
+            'status': PaymentStatus.rejected.name,
+            'reviewed_by': user.nim,
+            'reviewed_at': at.toIso8601String(),
+            'review_note': note.trim(),
+          })
+          .eq('id', id),
     );
     _changed();
   }
@@ -360,6 +534,17 @@ class FinanceRepository extends ChangeNotifier {
       recordedAt: _now(),
     );
     _reliefs[id] = row;
+    _syncWrite(
+      (db) => db.from('ukt_reliefs').insert({
+        'id': row.id,
+        'bill_id': row.billId,
+        'type': row.type.name,
+        'reason': row.reason,
+        'recorded_by': row.recordedBy,
+        'recorded_at': row.recordedAt.toIso8601String(),
+        'status': row.status.name,
+      }),
+    );
     _changed();
     return row;
   }
@@ -400,15 +585,40 @@ class FinanceRepository extends ChangeNotifier {
           );
         }
         _bills[target.id] = target.copyWith(dueDate: day);
+        _syncWrite(
+          (db) => db
+              .from('ukt_bills')
+              .update({'due_date': day.toIso8601String().split('T').first})
+              .eq('id', target.id),
+        );
       } else {
         _bills[target.id] = target.copyWith(installmentApproved: true);
+        _syncWrite(
+          (db) => db
+              .from('ukt_bills')
+              .update({'installment_approved': true})
+              .eq('id', target.id),
+        );
       }
     }
+    final at = _now();
+    final status = approve ? ReliefStatus.approved : ReliefStatus.rejected;
     _reliefs[id] = row.decide(
-      status: approve ? ReliefStatus.approved : ReliefStatus.rejected,
+      status: status,
       by: user.nim,
-      at: _now(),
+      at: at,
       note: note.trim(),
+    );
+    _syncWrite(
+      (db) => db
+          .from('ukt_reliefs')
+          .update({
+            'status': status.name,
+            'decided_by': user.nim,
+            'decided_at': at.toIso8601String(),
+            'decision_note': note.trim(),
+          })
+          .eq('id', id),
     );
     _changed();
   }
@@ -416,7 +626,7 @@ class FinanceRepository extends ChangeNotifier {
   // --------------------------------------------------- Akses Mahasiswa (VA)
 
   void ensureDemoData() {
-    if (_bills.isEmpty) _seedDemoData();
+    if (!SupabaseConfig.isConfigured && _bills.isEmpty) _seedDemoData();
   }
 
   List<UktBill> get studentBills {
@@ -462,6 +672,12 @@ class FinanceRepository extends ChangeNotifier {
       );
     }
     _installmentPlans[billId] = count;
+    _syncWrite(
+      (db) => db
+          .from('ukt_bills')
+          .update({'installment_count': count})
+          .eq('id', billId),
+    );
     _changed();
   }
 
@@ -502,6 +718,18 @@ class FinanceRepository extends ChangeNotifier {
       reference: 'VA-${bill.studentId}-$seq',
     );
     _payments[id] = row;
+    _syncWrite(
+      (db) => db.from('ukt_payments').insert({
+        'id': row.id,
+        'bill_id': row.billId,
+        'amount': row.amount,
+        'method': row.method.name,
+        'paid_at': row.paidAt.toIso8601String(),
+        'recorded_by': row.recordedBy,
+        'reference': row.reference,
+        'status': row.status.name,
+      }),
+    );
     _changed();
     return row;
   }
@@ -587,6 +815,10 @@ class FinanceRepository extends ChangeNotifier {
 
   void loadDemoData() {
     _check();
+    if (SupabaseConfig.isConfigured) {
+      unawaited(syncFromSupabase());
+      return;
+    }
     if (_bills.isNotEmpty) return;
     _seedDemoData();
     _changed();
