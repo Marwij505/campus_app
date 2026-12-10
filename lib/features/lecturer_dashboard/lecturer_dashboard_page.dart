@@ -41,7 +41,6 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
   late List<KrsApprovalRequest> _krsRequests;
   late List<AdvisedStudent> _advisees;
   late List<ThesisAdvisee> _thesisAdvisees;
-  bool _sidebarExpanded = true;
 
   // Indeks tab yang sedang aktif:
   // 0: Perkuliahan & Jadwal Mengajar
@@ -110,25 +109,6 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
 
     return Scaffold(
       backgroundColor: AppTheme.paper,
-      drawer: Drawer(
-        width: 280,
-        backgroundColor: AppTheme.paper,
-        child: SafeArea(
-          child: Builder(
-            builder: (drawerContext) => ModernLecturerSideBar(
-              selectedIndex: _selectedTabIndex,
-              hasThesisTab: hasThesisTab,
-              pendingKrsCount: pendingKrsCount,
-              expanded: true,
-              onToggle: () => Navigator.of(drawerContext).pop(),
-              onTabSelected: (index) {
-                setState(() => _selectedTabIndex = index);
-                Navigator.of(drawerContext).pop();
-              },
-            ),
-          ),
-        ),
-      ),
       body: Stack(
         fit: StackFit.expand,
         children: [
@@ -138,69 +118,23 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
               children: [
                 _buildHeader(context),
                 Expanded(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final isCompact =
-                          constraints.maxWidth < ResponsiveLayout.tablet;
-                      return Center(
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 1280),
-                          child: isCompact
-                              ? Column(
-                                  children: [
-                                    Expanded(
-                                      child: _buildDashboardScroll(
-                                        hasThesisTab,
-                                      ),
-                                    ),
-                                  ],
-                                )
-                              : Row(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    AnimatedContainer(
-                                      duration: AppMotion.duration(
-                                        context,
-                                        220,
-                                      ),
-                                      width: _sidebarExpanded ? 232 : 64,
-                                      margin: const EdgeInsets.fromLTRB(
-                                        12,
-                                        12,
-                                        0,
-                                        12,
-                                      ),
-                                      child: ModernLecturerSideBar(
-                                        selectedIndex: _selectedTabIndex,
-                                        hasThesisTab: hasThesisTab,
-                                        pendingKrsCount: pendingKrsCount,
-                                        expanded: _sidebarExpanded,
-                                        onToggle: () => setState(
-                                          () => _sidebarExpanded =
-                                              !_sidebarExpanded,
-                                        ),
-                                        onTabSelected: (index) => setState(
-                                          () => _selectedTabIndex = index,
-                                        ),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: _buildDashboardScroll(
-                                        hasThesisTab,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                        ),
-                      );
-                    },
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1280),
+                      child: _buildDashboardScroll(hasThesisTab),
+                    ),
                   ),
                 ),
               ],
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: ModernLecturerBottomNavBar(
+        selectedIndex: _selectedTabIndex,
+        hasThesisTab: hasThesisTab,
+        pendingKrsCount: pendingKrsCount,
+        onTabSelected: (index) => setState(() => _selectedTabIndex = index),
       ),
     );
   }
@@ -809,14 +743,6 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
               ],
             ),
           ),
-          if (MediaQuery.sizeOf(context).width < ResponsiveLayout.tablet)
-            Builder(
-              builder: (headerContext) => IconButton(
-                tooltip: 'Buka menu navigasi',
-                onPressed: () => Scaffold.of(headerContext).openDrawer(),
-                icon: const Icon(Icons.menu, color: Colors.white),
-              ),
-            ),
           OutlinedButton.icon(
             onPressed: widget.onLogout,
             icon: const Icon(Icons.logout, size: 14),

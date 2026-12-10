@@ -580,206 +580,159 @@ class SpotlightLectureCard extends StatelessWidget {
   );
 }
 
-/// Sidebar dashboard dosen dengan mode lebar dan ikon saja.
-class ModernLecturerSideBar extends StatelessWidget {
-  const ModernLecturerSideBar({
+class _LecturerNavEntry {
+  const _LecturerNavEntry({
+    required this.index,
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    this.badge,
+  });
+
+  final int index;
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final String? badge;
+}
+
+/// Navigasi bawah dashboard dosen bergaya retro-modern (mengikuti pola dashboard mahasiswa).
+class ModernLecturerBottomNavBar extends StatelessWidget {
+  const ModernLecturerBottomNavBar({
     super.key,
     required this.selectedIndex,
     required this.hasThesisTab,
     required this.pendingKrsCount,
-    required this.expanded,
-    required this.onToggle,
     required this.onTabSelected,
   });
 
   final int selectedIndex;
   final bool hasThesisTab;
   final int pendingKrsCount;
-  final bool expanded;
-  final VoidCallback onToggle;
   final ValueChanged<int> onTabSelected;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final showLabels = expanded && constraints.maxWidth >= 226;
-        return Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFFE2E8F0),
-            border: Border.all(color: AppTheme.ink, width: 2),
-            boxShadow: const [
-              BoxShadow(color: Color(0x22000000), offset: Offset(3, 3)),
-            ],
+    final items = <_LecturerNavEntry>[
+      const _LecturerNavEntry(
+        index: 0,
+        icon: Icons.calendar_month_outlined,
+        label: 'Perkuliahan',
+        tooltip: 'Perkuliahan & Jadwal',
+      ),
+      _LecturerNavEntry(
+        index: 1,
+        icon: Icons.assignment_turned_in_outlined,
+        label: 'Validasi KRS',
+        tooltip: 'Validasi KRS Mahasiswa',
+        badge: pendingKrsCount > 0 ? '$pendingKrsCount' : null,
+      ),
+      const _LecturerNavEntry(
+        index: 2,
+        icon: Icons.people_alt_outlined,
+        label: 'Mhs Wali',
+        tooltip: 'Daftar Mahasiswa Wali',
+      ),
+      if (hasThesisTab)
+        const _LecturerNavEntry(
+          index: 3,
+          icon: Icons.auto_stories_outlined,
+          label: 'Skripsi',
+          tooltip: 'Bimbingan Skripsi',
+        ),
+      _LecturerNavEntry(
+        index: hasThesisTab ? 4 : 3,
+        icon: Icons.assessment_outlined,
+        label: 'Nilai',
+        tooltip: 'Rekap Nilai & Kelas',
+      ),
+    ];
+
+    return Material(
+      color: Colors.white,
+      child: SafeArea(
+        top: false,
+        child: Container(
+          key: const ValueKey('lecturer-bottom-navigation'),
+          decoration: const BoxDecoration(
+            border: Border(
+              top: BorderSide(color: AppTheme.ink, width: 3),
+            ),
           ),
-          child: Column(
+          child: Row(
             children: [
-              Container(
-                color: AppTheme.ink,
-                padding: EdgeInsets.symmetric(
-                  horizontal: showLabels ? 10 : 4,
-                  vertical: 6,
-                ),
-                child: Row(
-                  children: [
-                    if (showLabels)
-                      Expanded(
-                        child: Text(
-                          'MENU DOSEN',
-                          style: AppTheme.pixel(7, color: Colors.white),
-                        ),
-                      )
-                    else
-                      const Spacer(),
-                    IconButton(
-                      tooltip: expanded
-                          ? 'Sembunyikan menu navigasi'
-                          : 'Tampilkan menu navigasi',
-                      onPressed: onToggle,
-                      visualDensity: VisualDensity.compact,
-                      icon: Icon(
-                        expanded ? Icons.chevron_left : Icons.menu,
-                        color: Colors.white,
-                        size: 20,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.symmetric(
-                    vertical: 8,
-                    horizontal: 5,
-                  ),
-                  child: Column(
-                    children: [
-                      _buildItem(
-                        index: 0,
-                        icon: Icons.calendar_month_outlined,
-                        label: 'Perkuliahan & Jadwal',
-                        showLabel: showLabels,
-                      ),
-                      _buildItem(
-                        index: 1,
-                        icon: Icons.assignment_turned_in_outlined,
-                        label: 'Validasi KRS Mahasiswa',
-                        badge: pendingKrsCount > 0 ? '$pendingKrsCount' : null,
-                        showLabel: showLabels,
-                      ),
-                      _buildItem(
-                        index: 2,
-                        icon: Icons.people_alt_outlined,
-                        label: 'Daftar Mahasiswa Wali',
-                        showLabel: showLabels,
-                      ),
-                      if (hasThesisTab)
-                        _buildItem(
-                          index: 3,
-                          icon: Icons.auto_stories_outlined,
-                          label: 'Bimbingan Skripsi',
-                          showLabel: showLabels,
-                        ),
-                      _buildItem(
-                        index: hasThesisTab ? 4 : 3,
-                        icon: Icons.assessment_outlined,
-                        label: 'Rekap Nilai & Kelas',
-                        showLabel: showLabels,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              for (final item in items)
+                Expanded(child: _buildNavButton(context, item)),
             ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 
-  Widget _buildItem({
-    required int index,
-    required IconData icon,
-    required String label,
-    required bool showLabel,
-    String? badge,
-  }) {
-    final isSelected = selectedIndex == index;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 5),
+  Widget _buildNavButton(BuildContext context, _LecturerNavEntry item) {
+    final selected = selectedIndex == item.index;
+    return Semantics(
+      selected: selected,
+      button: true,
       child: Tooltip(
-        message: showLabel ? '' : label,
-        child: Material(
-          color: isSelected ? AppTheme.blue : Colors.transparent,
-          child: InkWell(
-            key: ValueKey('lecturer-nav-$label'),
-            onTap: () => onTabSelected(index),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 44),
-              padding: EdgeInsets.symmetric(
-                horizontal: showLabel ? 10 : 0,
-                vertical: 8,
-              ),
-              decoration: BoxDecoration(
-                border: Border.all(
-                  color: isSelected ? AppTheme.ink : Colors.transparent,
-                  width: 1.5,
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: showLabel
-                    ? MainAxisAlignment.start
-                    : MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    icon,
-                    size: 17,
-                    color: isSelected ? Colors.white : AppTheme.ink,
-                  ),
-                  if (showLabel) ...[
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        label,
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: isSelected
-                              ? FontWeight.w700
-                              : FontWeight.w600,
-                          color: isSelected ? Colors.white : AppTheme.ink,
-                          fontFamily: 'SpaceMono',
-                        ),
-                      ),
+        message: item.tooltip,
+        child: InkWell(
+          key: ValueKey('lecturer-nav-${item.tooltip}'),
+          onTap: () => onTabSelected(item.index),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 180),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+            color: selected ? const Color(0xFFEAF2FC) : Colors.transparent,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Icon(
+                      item.icon,
+                      size: 23,
+                      color: selected ? AppTheme.blue : AppTheme.muted,
                     ),
-                    if (badge != null) ...[
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 2,
-                        ),
-                        color: const Color(0xFFDC2626),
-                        child: Text(
-                          badge,
-                          style: const TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                    if (item.badge != null)
+                      Positioned(
+                        right: -8,
+                        top: -4,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 4,
+                            vertical: 1,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFDC2626),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            item.badge!,
+                            style: const TextStyle(
+                              fontSize: 8.5,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
-                    ],
-                  ] else if (badge != null)
-                    Container(
-                      width: 6,
-                      height: 6,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFDC2626),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                ],
-              ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  item.label,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 9,
+                    fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                    color: selected ? AppTheme.blue : AppTheme.muted,
+                  ),
+                ),
+              ],
             ),
           ),
         ),
