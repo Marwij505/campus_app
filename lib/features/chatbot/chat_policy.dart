@@ -106,8 +106,6 @@ class ChatPolicy {
     DateTime? now,
   }) {
     final v = normalize(input);
-    // Pilihan angka berlaku hanya untuk jawaban terakhir. Tombol membawa
-    // pertanyaan lengkap, sehingga tombol chat lama tidak memakai konteks baru.
     if (previous != null && previous.choices.isNotEmpty) {
       final number = RegExp(r'^(?:pilihan |opsi |nomor )?(\d+)$').firstMatch(v);
       if (number != null) {
@@ -169,7 +167,6 @@ class ChatPolicy {
       v,
       r'\b(kirim|kirimkan|kirimkanlah|ajukan|setujui|bayarkan|submit|send|approve)\b|sudah dikirim|status pengajuan',
     );
-    // Permintaan izin singkat membuka layanan, bukan meminta model mengarang arti.
     final leave = _has(
       v,
       r'^(?:(?:saya|aku) )?(?:(?:mau|ingin|buat|bikin|bantu|tolong|form|formulir|ajukan) )?(?:surat )?izin(?: online| sakit| kuliah| tidak masuk| tidak hadir| dong)*(?: hari ini| besok)?$|^(?:gak|ga|nggak|tidak) (?:bisa )?(?:masuk|hadir)(?: kuliah)?(?: hari ini| besok)?$',
@@ -296,7 +293,6 @@ class ChatPolicy {
         actions: [HelpTopic.letter, HelpTopic.issue],
       );
     }
-    // Lanjutan tanpa konteks tidak diteruskan ke model untuk menebak percakapan lama.
     if (_has(v, r'^(syaratnya|aturannya|berapa biayanya|kapan batasnya)$')) {
       if (previous != null && !previous.usesAi) return previous;
       return const RequestPlan(
@@ -341,8 +337,20 @@ class ChatPolicy {
         actions: [HelpTopic.issue],
       );
     }
-    // Definisi eksplisit memakai kamus yang sama dengan tombol pilihan.
+
+    // Kunci ruang lingkup khusus SIAKAD FASILKOM saja.
     final known = definition(input);
+    final siakadScope = _has(
+      v,
+      r'\b(siakad|fasilkom|esa unggul|kampus|kuliah|mahasiswa|dosen|bap|krs|khs|ipk|ips|sks|nilai|jadwal|presensi|absensi|izin|cuti|surat|ukt|tagihan|pembayaran|bayar|va|virtual account|cicilan|penundaan|denda|keuangan|beasiswa|wisuda|skripsi|kp|magang|prodi|fakultas|semester|nim|nip|login|akun|password|draf|kendala|laporan|matkul|mata kuliah|uts|uas|tugas|ujian|akademik)\b',
+    );
+    if (!siakadScope && known == null) {
+      return const RequestPlan(
+        RequestKind.policy,
+        text: 'Maaf, asisten ini hanya melayani topik seputar SIAKAD FASILKOM (akademik, KRS, jadwal, nilai/IPK, izin/cuti, UKT & pembayaran VA, serta administrasi kampus). Pertanyaan di luar SIAKAD tidak dapat diproses.',
+      );
+    }
+
     return RequestPlan(
       RequestKind.study,
       text: known,
@@ -374,10 +382,9 @@ class ChatPolicy {
     return '${entries.map((e) => glossary[e.id] ?? e.definition).join('\n\n')}\n\nIni penjelasan umum, bukan data atau ketentuan resmi kampus Anda.';
   }
 
-  // Penjelasan dasar tetap tersedia ketika model mati, tanpa syarat kampus buatan.
   static String offlineStudy(String text) {
     final known = definition(text);
     if (known != null) return known;
-    return 'Untuk penjelasan belajar atau penyuntingan bebas, sambungkan AI lokal melalui tombol Aktifkan AI lokal. Sementara itu, bantuan terpandu dan formulir draf tetap tersedia. Data kampus belum terhubung.';
+    return 'Untuk penjelasan seputar SIAKAD atau penyuntingan draf kampus, sambungkan AI lokal melalui tombol Aktifkan AI lokal. Sementara itu, bantuan terpandu dan formulir draf tetap tersedia.';
   }
 }

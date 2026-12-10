@@ -1,7 +1,5 @@
 // Penyimpanan simulasi satu proses aplikasi untuk tagihan, pembayaran, dan
 // pengajuan cicilan/penundaan UKT. Tidak memakai jaringan atau database.
-// Kelak backend wajib memeriksa sesi, peran, dan aturan di bawah ini di server;
-// pemeriksaan di sini hanya melindungi alur demo.
 
 import 'package:flutter/foundation.dart';
 
@@ -18,6 +16,8 @@ class FinanceRepository extends ChangeNotifier {
   final _bills = <String, UktBill>{};
   final _payments = <String, UktPayment>{};
   final _reliefs = <String, UktRelief>{};
+  final _penalties = <String, int>{};
+  final _installmentPlans = <String, int>{};
   int _billSeq = 0, _paymentSeq = 0, _reliefSeq = 0;
   bool _disposed = false;
 
@@ -33,7 +33,17 @@ class FinanceRepository extends ChangeNotifier {
     return user;
   }
 
-  /// Memastikan sesi dan peran sebelum data dibaca atau diubah.
+  StudentProfile get _studentActor {
+    final user = session();
+    if (_disposed || user == null) {
+      throw StateError('Sesi berakhir. Silakan login kembali.');
+    }
+    if (user.role != UserRole.student) {
+      throw StateError('Hanya mahasiswa yang dapat mengakses halaman ini.');
+    }
+    return user;
+  }
+
   void _check() => actor;
 
   DateTime get now => _now();
@@ -52,6 +62,10 @@ class FinanceRepository extends ChangeNotifier {
     return row;
   }
 
+  int penaltyOf(UktBill bill) => _penalties[bill.id] ?? 0;
+
+  int totalDue(UktBill bill) => bill.amount + penaltyOf(bill);
+
   /// Total pembayaran yang sudah terverifikasi.
   int paidAmount(UktBill bill) => _payments.values
       .where((p) => p.billId == bill.id && p.status == PaymentStatus.verified)
@@ -62,15 +76,15 @@ class FinanceRepository extends ChangeNotifier {
       .where((p) => p.billId == bill.id && p.status == PaymentStatus.pending)
       .fold(0, (sum, p) => sum + p.amount);
 
-  int outstanding(UktBill bill) => bill.amount - paidAmount(bill);
+  int outstanding(UktBill bill) => totalDue(bill) - paidAmount(bill);
 
-  /// Sisa yang masih boleh dicatat: tagihan dikurangi verified dan pending.
-  int payable(UktBill bill) => bill.amount - paidAmount(bill) - pendingAmount(bill);
+  /// Sisa yang masih boleh dicatat: tagihan + denda dikurangi verified dan pending.
+  int payable(UktBill bill) =>
+      totalDue(bill) - paidAmount(bill) - pendingAmount(bill);
 
   BillStatus statusOf(UktBill bill) {
     final paid = paidAmount(bill);
-    if (paid >= bill.amount) return BillStatus.paid;
-    // Jatuh tempo berlaku sampai akhir hari tanggal tersebut.
+    if (paid >= totalDue(bill)) return BillStatus.paid;
     final deadline = DateTime(
       bill.dueDate.year,
       bill.dueDate.month,
@@ -138,17 +152,42 @@ class FinanceRepository extends ChangeNotifier {
     return row;
   }
 
+  void setPenalty(String billId, int amount) {
+    _check();
+    final bill = billById(billId);
+    if (statusOf(bill) != BillStatus.overdue) {
+      throw const FinanceException(
+        'Denda hanya dapat ditambahkan pada tagihan yang sudah lewat tempo.',
+      );
+    }
+    if (amount < 0) {
+      throw const FinanceException('Nominal denda tidak boleh negatif.');
+    }
+    if (amount == 0) {
+      _penalties.remove(billId);
+    } else {
+      _penalties[billId] = amount;
+    }
+    _changed();
+  }
+
   // ------------------------------------------------------------- Pembayaran
 
   List<UktPayment> paymentsFor(String billId) {
     _check();
-    return _payments.values.where((p) => p.billId == billId).toList().reversed.toList();
+    return _payments.values
+        .where((p) => p.billId == billId)
+        .toList()
+        .reversed
+        .toList();
   }
 
   /// Antrean verifikasi, yang tertua lebih dulu.
   List<UktPayment> get pendingPayments {
     _check();
-    return _payments.values.where((p) => p.status == PaymentStatus.pending).toList();
+    return _payments.values
+        .where((p) => p.status == PaymentStatus.pending)
+        .toList();
   }
 
   /// Semua pembayaran, terbaru lebih dulu.
@@ -157,8 +196,6 @@ class FinanceRepository extends ChangeNotifier {
     return _payments.values.toList().reversed.toList();
   }
 
-  /// Mencatat pembayaran. Pembayaran baru berstatus menunggu verifikasi dan
-  /// belum mengurangi sisa tagihan sampai orang lain memverifikasinya.
   UktPayment recordPayment({
     required String billId,
     required int amount,
@@ -219,7 +256,6 @@ class FinanceRepository extends ChangeNotifier {
     return row;
   }
 
-  /// Verifikasi harus dilakukan akun lain dari pencatat (dua orang berbeda).
   void verifyPayment(String id) {
     final user = actor;
     final row = _pendingPayment(id);
@@ -236,7 +272,30 @@ class FinanceRepository extends ChangeNotifier {
     _changed();
   }
 
-  /// Penolakan wajib beralasan. Pencatat boleh membatalkan catatannya sendiri.
+  int verifyAllPending() {
+    final user = actor;
+    final targets = _payments.values
+        .where(
+          (p) => p.status == PaymentStatus.pending && p.recordedBy != user.nim,
+        )
+        .toList();
+    if (targets.isEmpty) {
+      throw const FinanceException(
+        'Tidak ada transaksi VA yang dapat diverifikasi.',
+      );
+    }
+    final at = _now();
+    for (final row in targets) {
+      _payments[row.id] = row.review(
+        status: PaymentStatus.verified,
+        by: user.nim,
+        at: at,
+      );
+    }
+    _changed();
+    return targets.length;
+  }
+
   void rejectPayment(String id, String note) {
     final user = actor;
     final row = _pendingPayment(id);
@@ -254,7 +313,9 @@ class FinanceRepository extends ChangeNotifier {
 
   UktPayment _pendingPayment(String id) {
     final row = _payments[id];
-    if (row == null) throw const FinanceException('Pembayaran tidak ditemukan.');
+    if (row == null) {
+      throw const FinanceException('Pembayaran tidak ditemukan.');
+    }
     if (row.status != PaymentStatus.pending) {
       throw const FinanceException('Pembayaran ini sudah diproses.');
     }
@@ -303,8 +364,6 @@ class FinanceRepository extends ChangeNotifier {
     return row;
   }
 
-  /// Menyetujui cicilan membuka pembayaran sebagian; menyetujui penundaan
-  /// memindahkan jatuh tempo ke [newDueDate]. Pemutus harus akun lain.
   void decideRelief(
     String id, {
     required bool approve,
@@ -330,7 +389,9 @@ class FinanceRepository extends ChangeNotifier {
       if (row.type == ReliefType.deferral) {
         final due = newDueDate;
         if (due == null) {
-          throw const FinanceException('Tanggal jatuh tempo baru wajib dipilih.');
+          throw const FinanceException(
+            'Tanggal jatuh tempo baru wajib dipilih.',
+          );
         }
         final day = DateTime(due.year, due.month, due.day);
         if (!day.isAfter(target.dueDate)) {
@@ -352,6 +413,99 @@ class FinanceRepository extends ChangeNotifier {
     _changed();
   }
 
+  // --------------------------------------------------- Akses Mahasiswa (VA)
+
+  void ensureDemoData() {
+    if (_bills.isEmpty) _seedDemoData();
+  }
+
+  List<UktBill> get studentBills {
+    final user = _studentActor;
+    ensureDemoData();
+    return _bills.values
+        .where((b) => b.studentId == user.nim)
+        .toList()
+        .reversed
+        .toList();
+  }
+
+  List<UktPayment> studentPaymentsFor(String billId) {
+    final user = _studentActor;
+    final bill = _bills[billId];
+    if (bill == null || bill.studentId != user.nim) {
+      throw const FinanceException('Tagihan tidak ditemukan.');
+    }
+    return _payments.values
+        .where((p) => p.billId == billId)
+        .toList()
+        .reversed
+        .toList();
+  }
+
+  int installmentCount(String billId) => _installmentPlans[billId] ?? 1;
+
+  void setInstallmentPlan(String billId, int count) {
+    final user = _studentActor;
+    final bill = _bills[billId];
+    if (bill == null || bill.studentId != user.nim) {
+      throw const FinanceException('Tagihan tidak ditemukan.');
+    }
+    if (count < 1 || count > 3) {
+      throw const FinanceException('Pilihan cicilan hanya 1x, 2x, atau 3x.');
+    }
+    final hasAnyPayment = _payments.values.any(
+      (p) => p.billId == billId && p.status != PaymentStatus.rejected,
+    );
+    if (hasAnyPayment) {
+      throw const FinanceException(
+        'Skema cicilan tidak bisa diubah karena sudah ada pembayaran.',
+      );
+    }
+    _installmentPlans[billId] = count;
+    _changed();
+  }
+
+  int nextInstallmentAmount(UktBill bill) {
+    final room = payable(bill);
+    if (room <= 0) return 0;
+    final count = installmentCount(bill.id);
+    if (count <= 1) return room;
+    final activePayments = _payments.values
+        .where((p) => p.billId == bill.id && p.status != PaymentStatus.rejected)
+        .length;
+    final remainingTerms = count - activePayments;
+    if (remainingTerms <= 1) return room;
+    return (room / remainingTerms).ceil();
+  }
+
+  UktPayment payStudentVa(String billId) {
+    final user = _studentActor;
+    final bill = _bills[billId];
+    if (bill == null || bill.studentId != user.nim) {
+      throw const FinanceException('Tagihan tidak ditemukan.');
+    }
+    final amount = nextInstallmentAmount(bill);
+    if (amount <= 0) {
+      throw const FinanceException(
+        'Tagihan sudah lunas atau sedang menunggu verifikasi VA.',
+      );
+    }
+    final seq = ++_paymentSeq;
+    final id = 'PAY-${seq.toString().padLeft(4, '0')}';
+    final row = UktPayment(
+      id: id,
+      billId: billId,
+      amount: amount,
+      method: PaymentMethod.virtualAccount,
+      paidAt: _now(),
+      recordedBy: user.nim,
+      reference: 'VA-${bill.studentId}-$seq',
+    );
+    _payments[id] = row;
+    _changed();
+    return row;
+  }
+
   // ---------------------------------------------------------------- Laporan
 
   FinanceSummary get summary {
@@ -359,12 +513,13 @@ class FinanceRepository extends ChangeNotifier {
     var billed = 0, paid = 0, pending = 0, overdue = 0;
     final counts = {for (final s in BillStatus.values) s: 0};
     for (final b in _bills.values) {
+      final total = totalDue(b);
       final p = paidAmount(b);
       final status = statusOf(b);
-      billed += b.amount;
+      billed += total;
       paid += p;
       pending += pendingAmount(b);
-      if (status == BillStatus.overdue) overdue += b.amount - p;
+      if (status == BillStatus.overdue) overdue += total - p;
       counts[status] = counts[status]! + 1;
     }
     return FinanceSummary(
@@ -393,14 +548,13 @@ class FinanceRepository extends ChangeNotifier {
         ProgramRecap(
           program: entry.key,
           billCount: entry.value.length,
-          billed: entry.value.fold(0, (s, b) => s + b.amount),
+          billed: entry.value.fold(0, (s, b) => s + totalDue(b)),
           paid: entry.value.fold(0, (s, b) => s + paidAmount(b)),
         ),
     ]..sort((a, b) => a.program.compareTo(b.program));
     return rows;
   }
 
-  /// Rekap per tagihan dalam CSV; sel berisi koma atau kutip diberi tanda kutip.
   String exportCsv() {
     _check();
     String cell(Object? v) {
@@ -409,7 +563,7 @@ class FinanceRepository extends ChangeNotifier {
     }
 
     final lines = <String>[
-      'ID,NIM,Nama,Program Studi,Periode,Nominal,Terbayar,Sisa,Jatuh Tempo,Status',
+      'ID,NIM,Nama,Program Studi,Periode,Nominal,Denda,Terbayar,Sisa,Jatuh Tempo,Status',
     ];
     for (final b in _bills.values) {
       lines.add(
@@ -420,6 +574,7 @@ class FinanceRepository extends ChangeNotifier {
           b.program,
           b.period,
           b.amount,
+          penaltyOf(b),
           paidAmount(b),
           outstanding(b),
           financeDate(b.dueDate),
@@ -430,12 +585,17 @@ class FinanceRepository extends ChangeNotifier {
     return lines.join('\n');
   }
 
-  /// Mengisi contoh data agar dashboard bisa dicoba. Hanya jika masih kosong.
   void loadDemoData() {
     _check();
     if (_bills.isNotEmpty) return;
+    _seedDemoData();
+    _changed();
+  }
+
+  void _seedDemoData() {
     final today = _now();
-    DateTime inDays(int n) => DateTime(today.year, today.month, today.day).add(Duration(days: n));
+    DateTime inDays(int n) =>
+        DateTime(today.year, today.month, today.day).add(Duration(days: n));
     const period = 'Ganjil 2026/2027';
     const rows = [
       ('20240801001', 'Mahasiswa Uji 1', 'Teknik Informatika', 3, 6500000),
@@ -446,7 +606,9 @@ class FinanceRepository extends ChangeNotifier {
       ('20230801006', 'Mahasiswa Uji 6', 'Teknik Informatika', 5, 7000000),
     ];
     for (final r in rows) {
-      createBill(
+      final id = 'UKT-${(++_billSeq).toString().padLeft(4, '0')}';
+      _bills[id] = UktBill(
+        id: id,
         studentId: r.$1,
         studentName: r.$2,
         program: r.$3,
@@ -456,15 +618,13 @@ class FinanceRepository extends ChangeNotifier {
         dueDate: inDays(r == rows[5] ? -10 : 21),
       );
     }
-    // Pembayaran contoh dicatat atas nama akun sistem agar pemeriksa mana pun
-    // dapat memverifikasinya.
-    void pay(String billId, int amount, PaymentMethod m, String ref, {bool verified = false}) {
+    void pay(String billId, int amount, String ref, {bool verified = false}) {
       final id = 'PAY-${(++_paymentSeq).toString().padLeft(4, '0')}';
       final base = UktPayment(
         id: id,
         billId: billId,
         amount: amount,
-        method: m,
+        method: PaymentMethod.virtualAccount,
         paidAt: today,
         recordedBy: 'SISTEM',
         reference: ref,
@@ -474,10 +634,9 @@ class FinanceRepository extends ChangeNotifier {
           : base;
     }
 
-    pay('UKT-0001', 6500000, PaymentMethod.virtualAccount, 'VA-0001', verified: true);
-    pay('UKT-0002', 6500000, PaymentMethod.transfer, 'TRF-0002');
-    pay('UKT-0003', 6000000, PaymentMethod.virtualAccount, 'VA-0003', verified: true);
-    _changed();
+    pay('UKT-0001', 6500000, 'VA-0001', verified: true);
+    pay('UKT-0002', 6500000, 'VA-0002');
+    pay('UKT-0003', 6000000, 'VA-0003', verified: true);
   }
 
   void _changed() {
