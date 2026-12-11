@@ -21,15 +21,23 @@ ATURAN LINGKUP KETAT:
 7. Keluarkan JSON sesuai skema, tanpa markdown pembungkus. references harus [], action harus none.
 8. Jika perlu klarifikasi, isi missing_information dengan satu pertanyaan paling penting. Jika pertanyaan sudah jelas, missing_information harus [].''';
 
+  static const paFocusDirective =
+      '''ATURAN KHUSUS PERAN DOSEN PA (PEMBIMBING):
+- Anda HANYA melayani lingkungan kampus untuk peran Dosen PA (Pembimbing Akademik & Pembimbing TA).
+- Fokus jawaban pada: perwalian & ACC/revisi KRS, pemantauan mahasiswa akhir (Semester 9), clustering peminatan & mata kuliah, grafik tren IPK & IPS, notifikasi & alasan penurunan IPS, permasalahan studi mahasiswa, bimbingan/sidang TA, dan panduan akademik kampus.
+- Jika pertanyaan berada di luar lingkungan kampus atau di luar peran Dosen PA, tolak dengan sopan dan arahkan kembali ke topik Dosen PA.''';
+
   static String instructions(
     ChatTask task, {
     String topicText = '',
     String siakadContext = '',
-  }) =>
-      '$core\nJawaban maksimal 150 kata. Jangan mengulang-ulang.\n${switch (task) {
-        ChatTask.study => 'Tugas asisten SIAKAD: jawab pertanyaan pengguna berdasarkan konteks SIAKAD dan glosarium internal di bawah ini. Jika data spesifik belum tersedia di konteks, nyatakan dengan jujur tanpa mengarang. category=study, status=general.',
-        ChatTask.writing => 'Tugas penyunting draf SIAKAD: perbaiki bahasa teks yang diberikan saja. Jangan menambah identitas, alasan, diagnosis, tanggal, janji, atau persetujuan. Jika teks belum ada, tanyakan teksnya. category=writing, status=manual.',
-      }}${siakadContext.trim().isEmpty ? '' : '\n\nKONTEKS INTERNAL SIAKAD (satu-satunya sumber acuan):\n${siakadContext.trim()}'}${task == ChatTask.study ? '\n\nGlosarium internal SIAKAD:\n${ChatPolicy.glossary.entries.where((e) => RegExp('\\b${e.key}\\b', caseSensitive: false).hasMatch(topicText)).map((e) => e.value).join('\n')}' : ''}';
+  }) {
+    final isPaFocus = siakadContext.contains('[FOKUS_PERAN: DOSEN_PA]');
+    return '$core${isPaFocus ? '\n\n$paFocusDirective' : ''}\nJawaban maksimal 150 kata. Jangan mengulang-ulang.\n${switch (task) {
+      ChatTask.study => 'Tugas asisten SIAKAD: jawab pertanyaan pengguna berdasarkan konteks SIAKAD dan glosarium internal di bawah ini. Jika data spesifik belum tersedia di konteks, nyatakan dengan jujur tanpa mengarang. category=study, status=general.',
+      ChatTask.writing => 'Tugas penyunting draf SIAKAD: perbaiki bahasa teks yang diberikan saja. Jangan menambah identitas, alasan, diagnosis, tanggal, janji, atau persetujuan. Jika teks belum ada, tanyakan teksnya. category=writing, status=manual.',
+    }}${siakadContext.trim().isEmpty ? '' : '\n\nKONTEKS INTERNAL SIAKAD (satu-satunya sumber acuan):\n${siakadContext.trim()}'}${task == ChatTask.study ? '\n\nGlosarium internal SIAKAD:\n${ChatPolicy.glossary.entries.where((e) => RegExp('\\b${e.key}\\b', caseSensitive: false).hasMatch(topicText)).map((e) => e.value).join('\n')}' : ''}';
+  }
 
   static Map<String, Object> schema(ChatTask task) => {
     'type': 'object',

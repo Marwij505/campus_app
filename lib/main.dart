@@ -14,6 +14,8 @@ import 'core/app_theme.dart';
 import 'data/auth_service.dart';
 import 'data/dashboard_repository.dart';
 import 'data/student_profile.dart';
+import 'data/supabase_leave_sync.dart';
+import 'data/supabase_student_repository.dart';
 import 'features/auth/login_page.dart';
 import 'features/dashboard/dashboard_page.dart';
 import 'features/dashboard/lecturer_dashboard_page.dart';
@@ -43,19 +45,21 @@ void main() {
 class CampusApp extends StatelessWidget {
   const CampusApp({
     super.key,
-    this.dashboardRepository = const EmptyDashboardRepository(),
+    this.dashboardRepository,
   });
 
-  // Sumber data beranda masih mengembalikan data kosong.
-  // Nantinya dapat diganti dengan repository yang memanggil API.
-  final DashboardRepository dashboardRepository;
+  // Sumber data beranda: otomatis memakai Supabase bila dikonfigurasi,
+  // atau DemoDashboardRepository sebagai fallback lokal.
+  final DashboardRepository? dashboardRepository;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
     debugShowCheckedModeBanner: false,
     title: 'campus_app',
     theme: AppTheme.data,
-    home: AuthGate(repository: dashboardRepository),
+    home: AuthGate(
+      repository: dashboardRepository ?? SupabaseStudentRepository.createDefault(),
+    ),
   );
 }
 
@@ -63,7 +67,7 @@ class CampusApp extends StatelessWidget {
 class AuthGate extends StatefulWidget {
   const AuthGate({
     super.key,
-    this.repository = const EmptyDashboardRepository(),
+    this.repository = const DemoDashboardRepository(),
   });
 
   // Teruskan sumber data ke dashboard setelah login.
@@ -80,8 +84,13 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
   // Satu layanan digunakan bersama untuk login, reset, dan logout.
   final _service = AuthService();
-  // Antrean simulasi bertahan saat berganti akun untuk mencoba alur lintas peran.
-  late final _leaves = LeaveRepository(session: () => _service.currentUser);
+  // Antrean lintas peran (Mahasiswa, BAP, Dosen Akademik, Dosen Pembimbing)
+  // tersinkronisasi dengan Supabase bila SUPABASE_URL & SUPABASE_ANON_KEY aktif.
+  late final _leaves = LeaveRepository(
+    session: () => _service.currentUser,
+    seedDemo: true,
+    supabaseSync: SupabaseLeaveSync(),
+  );
 
   // null berarti pengguna belum login atau sudah keluar.
   StudentProfile? _student;
@@ -112,6 +121,9 @@ class _AuthGateState extends State<AuthGate> with WidgetsBindingObserver {
     setState(() {
       _student = student;
     });
+
+    // Tarik antrean Izin Online terbaru dari Supabase agar semua role sinkron.
+    unawaited(_leaves.syncFromSupabase());
 
     // Mulai menghitung sisa waktu menuju kedaluwarsa.
     _scheduleSessionCheck();

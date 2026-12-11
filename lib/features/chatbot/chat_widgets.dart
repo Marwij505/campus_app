@@ -8,10 +8,18 @@ import 'package:flutter/services.dart';
 import '../../core/app_motion.dart';
 import '../../core/app_theme.dart';
 import 'chat_models.dart';
+import 'siakad_context.dart';
 
 class ChatHelpOptions extends StatelessWidget {
-  const ChatHelpOptions({super.key, required this.onChoose});
+  const ChatHelpOptions({
+    super.key,
+    required this.onChoose,
+    this.roleItems = const [],
+    this.onChooseRoleItem,
+  });
   final ValueChanged<HelpTopic>? onChoose;
+  final List<RoleHelpItem> roleItems;
+  final ValueChanged<RoleHelpItem>? onChooseRoleItem;
 
   static IconData _iconFor(HelpTopic topic) => switch (topic) {
     HelpTopic.academic => Icons.school_rounded,
@@ -23,8 +31,90 @@ class ChatHelpOptions extends StatelessWidget {
     HelpTopic.study => Icons.menu_book_rounded,
   };
 
+  static IconData _iconForName(String name) => switch (name) {
+    'badge' => Icons.badge_rounded,
+    'schedule' => Icons.schedule_rounded,
+    'class' => Icons.class_rounded,
+    'groups' => Icons.groups_rounded,
+    'thesis' => Icons.school_rounded,
+    'review' => Icons.rate_review_rounded,
+    'defense' => Icons.workspace_premium_rounded,
+    'calendar' => Icons.event_note_rounded,
+    'rubric' => Icons.fact_check_rounded,
+    'inbox' => Icons.inbox_rounded,
+    'campaign' => Icons.campaign_rounded,
+    'support' => Icons.support_agent_rounded,
+    _ => Icons.auto_awesome_rounded,
+  };
+
   @override
-  Widget build(BuildContext context) => Wrap(
+  Widget build(BuildContext context) {
+    if (roleItems.isNotEmpty) {
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final item in roleItems)
+            Material(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: onChooseRoleItem == null
+                    ? null
+                    : () => onChooseRoleItem!(item),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: const Color(0xFFD2E1F0),
+                      width: 1.5,
+                    ),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0E08142A),
+                        blurRadius: 6,
+                        offset: Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(5),
+                        decoration: BoxDecoration(
+                          color: AppTheme.blue.withValues(alpha: .1),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          _iconForName(item.iconName),
+                          size: 14,
+                          color: AppTheme.blue,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        item.label,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+    return Wrap(
     spacing: 8,
     runSpacing: 8,
     children: [
@@ -79,6 +169,7 @@ class ChatHelpOptions extends StatelessWidget {
         ),
     ],
   );
+  }
 }
 
 class ChatBubble extends StatelessWidget {

@@ -123,7 +123,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('BERANDA DOSEN & PEMBIMBING TA'), findsOneWidget);
-        expect(find.text('Dr. Ir. Ratna Sari, S.T., M.T.'), findsOneWidget);
+        expect(find.text('Prof. Dr. Sri Wahyuni, M.Kom., Ph.D.'), findsOneWidget);
         expect(find.text('MAHASISWA BIMBINGAN TUGAS AKHIR (TA)'), findsOneWidget);
         expect(find.text('JADWAL BIMBINGAN & SIDANG TA'), findsOneWidget);
         expect(tester.takeException(), isNull);
@@ -152,7 +152,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('BERANDA DOSEN & PEMBIMBING TA'), findsOneWidget);
-    expect(find.text('Dr. Ir. Ratna Sari, S.T., M.T.'), findsOneWidget);
+    expect(find.text('Prof. Dr. Sri Wahyuni, M.Kom., Ph.D.'), findsOneWidget);
 
     final izinShortcut = find.ancestor(
       of: find.text('Hasil Izin'),

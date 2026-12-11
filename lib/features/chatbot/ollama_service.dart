@@ -189,11 +189,14 @@ class OllamaService implements ChatService, DraftEditorService {
     required List<Map<String, String>> messages,
     required Map<String, Object> format,
   }) async {
-    // Periksa ulang sebelum mengirim agar perubahan jaringan/server dapat dipulihkan.
-    final generation = _generation + 1;
-    await check();
-    if (generation != _generation) {
-      throw const ChatServiceException('Permintaan dibatalkan.');
+    // Gunakan alamat yang sudah terhubung tanpa memindai ulang setiap pesan;
+    // hanya jalankan check() jika belum terhubung.
+    final generation = ++_generation;
+    if (_connected == null) {
+      await check();
+      if (_generation != generation + 1) {
+        throw const ChatServiceException('Permintaan dibatalkan.');
+      }
     }
     final client = _active = _clientFactory();
     try {
@@ -204,7 +207,7 @@ class OllamaService implements ChatService, DraftEditorService {
             body: jsonEncode({
               'model': model,
               'stream': false,
-              'keep_alive': '5m',
+              'keep_alive': '15m',
               'format': format,
               'messages': [
                 {'role': 'system', 'content': system},
@@ -213,13 +216,13 @@ class OllamaService implements ChatService, DraftEditorService {
               'options': {
                 'temperature': 0.1,
                 'repeat_penalty': 1.2,
-                'repeat_last_n': 512,
-                'num_ctx': 8192,
-                'num_predict': 1536,
+                'repeat_last_n': 256,
+                'num_ctx': 3072,
+                'num_predict': 450,
               },
             }),
           )
-          .timeout(const Duration(seconds: 120));
+          .timeout(const Duration(seconds: 60));
       if (response.statusCode != 200) throw const FormatException();
       final data =
           jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
@@ -235,9 +238,10 @@ class OllamaService implements ChatService, DraftEditorService {
       rethrow;
     } on TimeoutException {
       throw const ChatServiceException(
-        'AI lokal belum selesai dalam 2 menit. Coba lagi atau gunakan bantuan terpandu.',
+        'AI lokal belum selesai dalam 60 detik. Coba lagi atau gunakan bantuan terpandu.',
       );
     } catch (_) {
+      _connected = null;
       throw const ChatServiceException(
         'Jawaban AI lokal gagal dimuat. Periksa server dan model, lalu coba lagi.',
       );

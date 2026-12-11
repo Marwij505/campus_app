@@ -1,19 +1,31 @@
 // Penyimpanan simulasi satu proses aplikasi. Tidak memakai jaringan/database.
 // Kelak implementasi backend harus memeriksa sesi dan hak akses di server juga.
 
+import 'dart:async';
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../../data/student_profile.dart';
+import '../../data/supabase_leave_sync.dart';
+import '../chatbot/chat_models.dart';
 import 'leave_models.dart';
 import 'leave_pdf.dart';
 
 typedef LeavePdfBuilder = Future<Uint8List> Function(LeaveRequest request);
 
 class LeaveRepository extends ChangeNotifier {
-  LeaveRepository({required this.session, LeavePdfBuilder? pdfBuilder})
-    : _pdfBuilder = pdfBuilder ?? LeavePdf.build;
+  LeaveRepository({
+    required this.session,
+    LeavePdfBuilder? pdfBuilder,
+    bool seedDemo = false,
+    this.supabaseSync,
+  }) : _pdfBuilder = pdfBuilder ?? LeavePdf.build {
+    if (seedDemo) _seedDemoData();
+  }
   final StudentProfile? Function() session;
   final LeavePdfBuilder _pdfBuilder;
+  final SupabaseLeaveSync? supabaseSync;
   final _records = <String, LeaveRequest>{};
   final _drafts = <String, LeaveDraft>{};
   final _reviewing = <String>{};
@@ -89,6 +101,18 @@ class LeaveRepository extends ChangeNotifier {
     );
   }
 
+  /// Menarik data Izin Online lintas peran dari Supabase bila konfigurasi aktif.
+  Future<void> syncFromSupabase() async {
+    final sync = supabaseSync;
+    if (_disposed || sync == null || !sync.isEnabled) return;
+    final remote = await sync.fetchAll();
+    if (_disposed || remote.isEmpty) return;
+    for (final item in remote) {
+      _records[item.id] = item;
+    }
+    notifyListeners();
+  }
+
   // Submit hanya menerima isian milik sesi aktif; NIM tidak diambil dari kolom bebas.
   String submit(LeaveDraft input, {String? revisionId, LeaveDraft? preview}) {
     _role(UserRole.student);
@@ -130,6 +154,10 @@ class LeaveRepository extends ChangeNotifier {
     );
     _drafts.remove(user.nim);
     notifyListeners();
+    final sync = supabaseSync;
+    if (sync != null && sync.isEnabled && _records[id] != null) {
+      unawaited(sync.upsert(_records[id]!));
+    }
     return id;
   }
 
@@ -206,6 +234,10 @@ class LeaveRepository extends ChangeNotifier {
         ],
       );
       notifyListeners();
+      final sync = supabaseSync;
+      if (sync != null && sync.isEnabled && _records[id] != null) {
+        unawaited(sync.upsert(_records[id]!));
+      }
     } finally {
       _reviewing.remove(id);
     }
@@ -235,6 +267,142 @@ class LeaveRepository extends ChangeNotifier {
       ],
     );
     notifyListeners();
+  }
+
+  void _seedDemoData() {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final d0 = leaveDate(today);
+    final d1 = leaveDate(today.add(const Duration(days: 1)));
+    final dPrev = leaveDate(today.subtract(const Duration(days: 2)));
+    final samplePdf = Uint8List.fromList(utf8.encode('%PDF-1.4\n%Demo SIAKAD\n'));
+
+    final draft1 = LeaveDraft()
+      ..fields.addAll({
+        'Nama': 'Reifan Ardissa',
+        'Program studi': 'Teknik Informatika',
+        'Tanggal mulai': d0,
+        'Tanggal akhir': d1,
+        'Jenis izin': 'Sakit',
+        'Alasan': 'Istirahat sesuai surat keterangan dokter karena demam.',
+      })
+      ..classes.clear()
+      ..classes.add(
+        LeaveClass(
+          course: 'IF3201 - Pemrograman Berbasis Mobile',
+          classCode: 'B',
+          date: d0,
+          lecturerCode: 'DOS001',
+        ),
+      )
+      ..attachments.add(DraftAttachment('surat_dokter_reifan.pdf', samplePdf));
+
+    final draft2 = LeaveDraft()
+      ..fields.addAll({
+        'Nama': 'Nadia Putri Maharani',
+        'Program studi': 'Teknik Informatika',
+        'Tanggal mulai': dPrev,
+        'Tanggal akhir': dPrev,
+        'Jenis izin': 'Kegiatan kampus',
+        'Alasan': 'Mewakili Fakultas Ilmu Komputer pada kompetisi UI/UX nasional.',
+      })
+      ..classes.clear()
+      ..classes.addAll([
+        LeaveClass(
+          course: 'IF2104 - Struktur Data & Algoritma',
+          classCode: 'A',
+          date: dPrev,
+          lecturerCode: 'DOS001',
+        ),
+        LeaveClass(
+          course: 'IF4101 - Metodologi Penelitian Informatika',
+          classCode: 'A',
+          date: dPrev,
+          lecturerCode: 'DOS002',
+        ),
+      ])
+      ..attachments.add(DraftAttachment('surat_tugas_lomba.pdf', samplePdf));
+
+    final draft3 = LeaveDraft()
+      ..fields.addAll({
+        'Nama': 'Reifan Ardissa',
+        'Program studi': 'Teknik Informatika',
+        'Tanggal mulai': d1,
+        'Tanggal akhir': d1,
+        'Jenis izin': 'Keperluan keluarga',
+        'Alasan': 'Menghadiri agenda keluarga di luar kota.',
+      })
+      ..classes.clear()
+      ..classes.add(
+        LeaveClass(
+          course: 'IF3105 - Rekayasa Perangkat Lunak',
+          classCode: 'A',
+          date: d1,
+          lecturerCode: 'DOS002',
+        ),
+      )
+      ..attachments.add(DraftAttachment('surat_orangtua.pdf', samplePdf));
+
+    _sequence = 3;
+    _records['IZIN-1'] = LeaveRequest(
+      id: 'IZIN-1',
+      studentId: '20240801001',
+      draft: draft1,
+      submittedAt: now.subtract(const Duration(hours: 3)),
+      status: LeaveStatus.pending,
+      events: [
+        LeaveEvent(
+          now.subtract(const Duration(hours: 3)),
+          '20240801001',
+          'Diajukan ke antrean BAP (data dummy)',
+        ),
+      ],
+    );
+    _records['IZIN-2'] = LeaveRequest(
+      id: 'IZIN-2',
+      studentId: '20240801002',
+      draft: draft2,
+      submittedAt: now.subtract(const Duration(days: 2, hours: 5)),
+      status: LeaveStatus.approved,
+      note: 'Surat tugas fakultas lengkap dan terverifikasi BAP.',
+      reviewer: 'BAP001',
+      reviewedAt: now.subtract(const Duration(days: 2, hours: 2)),
+      resultPdf: samplePdf,
+      events: [
+        LeaveEvent(
+          now.subtract(const Duration(days: 2, hours: 5)),
+          '20240801002',
+          'Diajukan ke antrean BAP (data dummy)',
+        ),
+        LeaveEvent(
+          now.subtract(const Duration(days: 2, hours: 2)),
+          'BAP001',
+          'Disetujui BAP dan diteruskan ke dosen DOS001 & DOS002',
+        ),
+      ],
+    );
+    _records['IZIN-3'] = LeaveRequest(
+      id: 'IZIN-3',
+      studentId: '20240801001',
+      draft: draft3,
+      submittedAt: now.subtract(const Duration(days: 1, hours: 4)),
+      status: LeaveStatus.revision,
+      note: 'Mohon lengkapi tanda tangan wali pada lampiran bukti.',
+      reviewer: 'BAP001',
+      reviewedAt: now.subtract(const Duration(days: 1, hours: 1)),
+      events: [
+        LeaveEvent(
+          now.subtract(const Duration(days: 1, hours: 4)),
+          '20240801001',
+          'Diajukan ke antrean BAP (data dummy)',
+        ),
+        LeaveEvent(
+          now.subtract(const Duration(days: 1, hours: 1)),
+          'BAP001',
+          'Diminta perbaikan oleh BAP (data dummy)',
+        ),
+      ],
+    );
   }
 
   @override

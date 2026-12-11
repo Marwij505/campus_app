@@ -72,7 +72,7 @@ void main() {
 
     await submit('MASUK');
 
-    expect(find.text('Profil mahasiswa'), findsOneWidget);
+    expect(find.text('Nadia Putri Maharani'), findsOneWidget);
     expect(find.text('NIM: 20240801002'), findsOneWidget);
     expect(find.text('AKSES CEPAT'), findsOneWidget);
 

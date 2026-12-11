@@ -256,11 +256,11 @@ void main() {
     chat.knowledgeProvider = () => k2;
 
     await chat.send('Siapa saja mahasiswa PA yang menunggu ACC KRS?');
-    expect(chat.messages.last.text, contains('Rizky Maulana'));
+    expect(chat.messages.last.text, contains('Salsabila Hamka'));
     expect(chat.messages.last.label, 'Info SIAKAD · data akun aktif');
 
     await chat.send('Siapa mahasiswa bimbingan TA yang siap sidang?');
-    expect(chat.messages.last.text, contains('Fajar Ramadhan'));
+    expect(chat.messages.last.text, contains('Nadia Safitri'));
 
     // ChatProtocol.parse memperbolehkan rujukan data akademik saat konteks SIAKAD tersedia.
     final validJson = jsonEncode({
@@ -285,6 +285,179 @@ void main() {
     );
 
     chat.dispose();
+  });
+
+  test('Chatbot penuh untuk Dosen Akademik (DOS001) dan Dosen Pembimbing TA (DOS002)', () async {
+    const repo = DemoLecturerRepository();
+    final refNow = DateTime(2026, 10, 12, 9);
+    final dos1Data = await repo.load('DOS001', now: refNow);
+    final dos2Data = await repo.load('DOS002', now: refNow);
+
+    final k1 = SiakadContextBuilder.fromLecturer(
+      user: const StudentProfile(
+        nim: 'DOS001',
+        role: UserRole.lecturer,
+        lecturerType: LecturerType.academic,
+      ),
+      data: dos1Data,
+      now: refNow,
+    );
+    final k2 = SiakadContextBuilder.fromLecturer(
+      user: const StudentProfile(
+        nim: 'DOS002',
+        role: UserRole.lecturer,
+        lecturerType: LecturerType.academicAndThesis,
+      ),
+      data: dos2Data,
+      now: refNow,
+    );
+
+    // Bantuan cepat (sidebar/drawer) sesuai peran
+    expect(k1.helpItems.any((h) => h.label.contains('Beban Mengajar')), isTrue);
+    expect(k1.helpItems.any((h) => h.label.contains('Bimbingan TA')), isFalse);
+    expect(k2.helpItems.any((h) => h.label.contains('Bimbingan TA')), isTrue);
+    expect(k2.helpItems.any((h) => h.label.contains('Rubrik TA')), isTrue);
+
+    // Pengujian lengkap Dosen Akademik (DOS001)
+    final chat1 = ChatController(service: _FakeChat());
+    chat1.knowledgeProvider = () => k1;
+    await chat1.loadHistory();
+    expect(chat1.messages.first.text, contains('Dr. Budi Santoso'));
+
+    await chat1.send('Bagaimana ringkasan profil dan beban mengajar saya?');
+    expect(chat1.messages.last.text, contains('0315018501'));
+    expect(chat1.messages.last.text, contains('11 SKS'));
+
+    await chat1.send('Apa jadwal mengajar saya hari ini?');
+    expect(chat1.messages.last.text, contains('IF2104'));
+    expect(chat1.messages.last.text, isNot(contains('IF1102')));
+
+    await chat1.send('Apa jadwal mengajar saya besok?');
+    expect(chat1.messages.last.text, contains('IF1102'));
+    expect(chat1.messages.last.text, isNot(contains('IF2104')));
+
+    await chat1.send('Info mata kuliah IF2104');
+    expect(chat1.messages.last.text, contains('Struktur Data'));
+
+    await chat1.send('Siapa mahasiswa PA yang perlu revisi?');
+    expect(chat1.messages.last.text, contains('Bagas Prakoso'));
+
+    await chat1.send('Siapa mahasiswa PA yang KRS-nya sudah disetujui?');
+    expect(chat1.messages.last.text, contains('Reifan Ardissa'));
+
+    await chat1.send('Bagas Prakoso');
+    expect(chat1.messages.last.text, contains('20240801014'));
+
+    await chat1.send('Bagaimana status kotak masuk hasil izin saya?');
+    expect(chat1.messages.last.text, contains('Hasil Izin'));
+
+    await chat1.send('Siapa mahasiswa bimbingan TA saya?');
+    expect(chat1.messages.last.text, contains('tanpa tugas Pembimbing TA'));
+
+    await chat1.send('Siapa saja mahasiswa akhir semester 9 bimbingan PA saya?');
+    expect(chat1.messages.last.text, contains('Raka Pratama Wijaya'));
+    expect(chat1.messages.last.text, contains('Anisa Nur Fadilah'));
+    expect(chat1.messages.last.text, contains('Jaringan & Keamanan Siber'));
+
+    await chat1.send('Siapa mahasiswa PA yang IPS-nya turun dan apa alasannya?');
+    expect(chat1.messages.last.text, contains('Raka Pratama Wijaya'));
+    expect(chat1.messages.last.text, contains('2.48'));
+    expect(chat1.messages.last.text, contains('NOC shift malam'));
+
+    await chat1.send('Bagaimana clustering peminatan dan mata kuliah mahasiswa PA saya?');
+    expect(chat1.messages.last.text, contains('Jaringan & Keamanan Siber'));
+    expect(chat1.messages.last.text, contains('IF4402'));
+
+    await chat1.send('Raka Pratama Wijaya');
+    expect(chat1.messages.last.text, contains('Keamanan Jaringan Lanjut'));
+    expect(chat1.messages.last.text, contains('Alasan IPS Turun'));
+    chat1.dispose();
+
+    // Pengujian lengkap Dosen Akademik + Pembimbing TA (DOS002 · selaras cipeng_work)
+    final chat2 = ChatController(service: _FakeChat());
+    chat2.knowledgeProvider = () => k2;
+    await chat2.loadHistory();
+    expect(chat2.messages.first.text, contains('Prof. Dr. Sri Wahyuni'));
+
+    await chat2.send('Siapa mahasiswa TA yang menunggu review atau ACC tahap?');
+    expect(chat2.messages.last.text, contains('ACC Pendaftaran Sidang'));
+    expect(chat2.messages.last.text, contains('Revisi Bab 4 Diajukan'));
+
+    await chat2.send('Siapa mahasiswa bimbingan TA sebagai pembimbing 2?');
+    expect(chat2.messages.last.text, contains('Taufiqurrahman'));
+    expect(chat2.messages.last.text, isNot(contains('Nadia Safitri')));
+
+    await chat2.send('Siapa mahasiswa TA di tahap penelitian?');
+    expect(chat2.messages.last.text, contains('Rian Hidayat'));
+
+    await chat2.send('Nadia Safitri');
+    expect(chat2.messages.last.text, contains('IndoBERT'));
+    expect(chat2.messages.last.text, contains('Sidang Skripsi'));
+
+    await chat2.send('Jadwal seminar proposal saya kapan?');
+    expect(chat2.messages.last.text, contains('Rian Hidayat'));
+    expect(chat2.messages.last.text, isNot(contains('Dimas Wahyu Pratama')));
+
+    await chat2.send('Bagaimana rubrik penilaian seminar proposal dan sidang?');
+    expect(chat2.messages.last.text, contains('Metodologi & implementasi (35%)'));
+
+    // Guard ketat khusus peran Dosen PA: tolak topik luar kampus & di luar peran Dosen PA.
+    await chat2.send('Resep rendang daging sapi');
+    expect(chat2.messages.last.label, 'Di luar lingkup SIAKAD');
+    expect(chat2.messages.last.text, contains('peran Dosen PA'));
+    expect(chat2.messages.last.choices, isNotEmpty);
+
+    await chat2.send('Bagaimana cara bayar tagihan UKT?');
+    expect(chat2.messages.last.label, 'Di luar lingkup SIAKAD');
+    expect(chat2.messages.last.text, contains('peran Dosen PA'));
+
+    // Prompt AI lokal menyertakan direktif khusus peran Dosen PA.
+    final paContext = k2.contextForQuery('Siapa mahasiswa semester 9 yang IPS turun?');
+    final sysPrompt = ChatProtocol.instructions(
+      ChatTask.study,
+      topicText: 'semester 9 ips turun',
+      siakadContext: paContext,
+    );
+    expect(sysPrompt, contains('ATURAN KHUSUS PERAN DOSEN PA'));
+    // Mode AI Lokal aktif tetap menjawab data faktual secara instan & 100% akurat
+    // tanpa risiko halusinasi model kecil (misal tidak tertukar nama & judul TA).
+    final hybridFake = _FakeChat();
+    final hybridChat = ChatController(service: hybridFake);
+    hybridChat.knowledgeProvider = () => k2;
+    await hybridChat.enableAi();
+    expect(hybridChat.mode, ChatMode.localAi);
+    await hybridChat.send('Siapa mahasiswa bimbingan TA yang siap sidang?');
+    expect(hybridFake.calls, 0);
+    expect(hybridChat.messages.last.text, contains('Nadia Safitri'));
+    expect(hybridChat.messages.last.text, contains('IndoBERT'));
+    expect(hybridChat.messages.last.text, isNot(contains('YOLOv8')));
+
+    // Uji kecerdasan analitik baru (Prioritas Eksekutif, Statistik IPK, Lulusan, Kelebihan SKS, Before-After TA)
+    await hybridChat.send('Apa ringkasan prioritas eksekutif dan tindak lanjut hari ini?');
+    expect(hybridChat.messages.last.text, contains('Rendy Pratama Putra'));
+    expect(hybridChat.messages.last.text, contains('Amanda Putri Lestari'));
+    expect(hybridChat.messages.last.text, contains('Nadia Safitri'));
+
+    await hybridChat.send('Bagaimana analisis statistik IPK tertinggi, terendah, dan distribusi peminatan PA?');
+    expect(hybridChat.messages.last.text, contains('Rata-rata IPK'));
+    expect(hybridChat.messages.last.text, contains('Salsabila Hamka'));
+    expect(hybridChat.messages.last.text, contains('Rendy Pratama Putra'));
+
+    await hybridChat.send('Siapa saja mahasiswa bimbingan PA yang sudah lulus atau yudisium?');
+    expect(hybridChat.messages.last.text, contains('Bagus Ramadhan'));
+    expect(hybridChat.messages.last.text, contains('144/144'));
+
+    await hybridChat.send('Siapa mahasiswa PA yang kelebihan SKS?');
+    expect(hybridChat.messages.last.text, contains('Amanda Putri Lestari'));
+    expect(hybridChat.messages.last.text, contains('22/20 SKS'));
+
+    await hybridChat.send('Bagaimana status komparasi Before-After revisi skripsi mahasiswa bimbingan saya?');
+    expect(hybridChat.messages.last.text, contains('Dimas Wahyu Pratama'));
+    expect(hybridChat.messages.last.text, contains('Farhan Maulana'));
+    expect(hybridChat.messages.last.text, contains('ROUGE'));
+    hybridChat.dispose();
+
+    chat2.dispose();
   });
 }
 

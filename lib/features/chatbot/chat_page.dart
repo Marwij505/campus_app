@@ -10,6 +10,7 @@ import 'chat_models.dart';
 import 'chat_widgets.dart';
 import 'connection_settings.dart';
 import 'draft_page.dart';
+import 'siakad_context.dart';
 
 class ChatPage extends StatefulWidget {
   const ChatPage({
@@ -80,6 +81,16 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
           ),
         ),
       );
+    }
+  }
+
+  void _chooseRoleItem(RoleHelpItem item) {
+    if (item.prompt != null && item.prompt!.isNotEmpty) {
+      chat.send(item.prompt!);
+      return;
+    }
+    if (item.actionTopic != null) {
+      _choose(item.actionTopic!);
     }
   }
 
@@ -226,6 +237,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                     const SizedBox(height: 14),
                                     ChatHelpOptions(
                                       onChoose: chat.busy ? null : _choose,
+                                      roleItems: chat.roleHelpItems,
+                                      onChooseRoleItem: chat.busy
+                                          ? null
+                                          : _chooseRoleItem,
                                     ),
                                     const SizedBox(height: 16),
                                     const Text(
@@ -273,9 +288,11 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                               size: 18,
                                               color: AppTheme.blue,
                                             ),
-                                            title: const Text(
-                                              'Pilihan bantuan & draf',
-                                              style: TextStyle(
+                                            title: Text(
+                                              chat.isLecturer
+                                                  ? 'Bantuan cepat ${chat.activeRoleLabel}'
+                                                  : 'Pilihan bantuan & draf',
+                                              style: const TextStyle(
                                                 fontSize: 12,
                                                 fontWeight: FontWeight.bold,
                                               ),
@@ -292,6 +309,10 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                                                 onChoose: chat.busy
                                                     ? null
                                                     : _choose,
+                                                roleItems: chat.roleHelpItems,
+                                                onChooseRoleItem: chat.busy
+                                                    ? null
+                                                    : _chooseRoleItem,
                                               ),
                                             ],
                                           ),
@@ -454,18 +475,20 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
                   color: const Color(0xFFEEF6FF),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.verified_user_rounded,
                       size: 13,
                       color: AppTheme.blue,
                     ),
-                    SizedBox(width: 5),
+                    const SizedBox(width: 5),
                     Text(
-                      'Fokus SIAKAD · Tanpa Info Luar',
-                      style: TextStyle(
+                      chat.isPaFocusOnly
+                          ? 'Khusus Dosen PA · Lingkungan Kampus'
+                          : 'Fokus SIAKAD · Tanpa Info Luar',
+                      style: const TextStyle(
                         fontSize: 10,
                         fontWeight: FontWeight.bold,
                         color: AppTheme.blue,
@@ -480,6 +503,8 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
           Text(
             chat.greetingName == null
                 ? 'Halo! Saya siap membantu informasi di dalam SIAKAD FASILKOM. Pertanyaan di luar SIAKAD akan ditolak otomatis.'
+                : chat.isPaFocusOnly
+                ? 'Halo, ${chat.greetingName}! Asisten ini khusus berfokus pada lingkungan kampus & peran Dosen PA (perwalian, mahasiswa akhir Smt 9, peminatan, grafik & penurunan IPS, serta bimbingan TA).'
                 : 'Halo, ${chat.greetingName}! Saya terhubung dengan ringkasan data ${chat.activeRoleLabel} Anda di SIAKAD dan menolak info dari luar.',
             style: const TextStyle(
               fontSize: 11.5,
@@ -503,7 +528,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
               ),
               children: [
                 Text(
-                  chat.capabilities.summary,
+                  chat.isPaFocusOnly
+                      ? 'Asisten ini khusus berfokus pada lingkungan kampus untuk peran Dosen PA (Pembimbing): perwalian & ACC KRS, mahasiswa akhir (Semester 9), clustering peminatan & mata kuliah, grafik IPK/IPS, notifikasi & alasan penurunan IPS, permasalahan mahasiswa, bimbingan/sidang TA, dan panduan kampus. Topik di luar kampus atau di luar peran Dosen PA ditolak otomatis.'
+                      : chat.capabilities.summary,
                   style: const TextStyle(
                     fontSize: 11,
                     height: 1.5,
@@ -641,7 +668,9 @@ class _ChatPageState extends State<ChatPage> with WidgetsBindingObserver {
             onSubmitted: chat.busy ? null : (value) => chat.send(value),
             decoration: InputDecoration(
               labelText: 'Tulis pesan',
-              hintText: 'Tanya seputar SIAKAD (${chat.activeRoleLabel})...',
+              hintText: chat.isPaFocusOnly
+                  ? 'Tanya seputar Dosen PA (Smt 9, IPS turun, peminatan, ACC KRS)...'
+                  : 'Tanya seputar SIAKAD (${chat.activeRoleLabel})...',
               counterText: '',
               filled: true,
               fillColor: const Color(0xFFF6FAFE),

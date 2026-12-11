@@ -14,6 +14,7 @@ import '../../data/dashboard_models.dart';
 import '../../data/lecturer_models.dart';
 import '../../data/lecturer_repository.dart';
 import '../../data/student_profile.dart';
+import '../../data/supabase_advisor_repository.dart';
 import '../../shared/pixel_widgets.dart';
 import '../chatbot/chat_controller.dart';
 import '../chatbot/chat_launcher.dart';
@@ -23,7 +24,9 @@ import '../leave/leave_repository.dart';
 import 'dashboard_detail_page.dart';
 import 'dashboard_widgets.dart';
 import 'information_panels.dart';
+import 'lecturer_academic_workflows.dart';
 import 'lecturer_panels.dart';
+import 'thesis_revision_viewer_dialog.dart';
 
 /// Beranda khusus dosen yang menyesuaikan fitur untuk Dosen Akademik
 /// maupun Dosen Akademik + Pembimbing Tugas Akhir (TA).
@@ -32,14 +35,14 @@ class LecturerDashboardPage extends StatefulWidget {
     super.key,
     required this.lecturer,
     required this.onLogout,
-    this.repository = const DemoLecturerRepository(),
+    this.repository,
     this.clock,
     this.leaveRepository,
   });
 
   final StudentProfile lecturer;
   final VoidCallback onLogout;
-  final LecturerRepository repository;
+  final LecturerRepository? repository;
   final DateTime Function()? clock;
   final LeaveRepository? leaveRepository;
 
@@ -50,6 +53,11 @@ class LecturerDashboardPage extends StatefulWidget {
 class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
   late final ChatController _chat;
   late final LeaveRepository _leaves;
+  late LecturerRepository _repository;
+  SupabaseAdvisorRepository? get _supabaseRepo =>
+      _repository is SupabaseAdvisorRepository
+          ? _repository as SupabaseAdvisorRepository
+          : null;
   final _profileKey = GlobalKey();
   final _scheduleKey = GlobalKey();
   final _academicKey = GlobalKey();
@@ -78,12 +86,17 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
     _leaves =
         widget.leaveRepository ??
         LeaveRepository(session: () => widget.lecturer);
+    _repository =
+        widget.repository ??
+        SupabaseAdvisorRepository.forLecturer(widget.lecturer);
     _chat = ChatController(storageKey: widget.lecturer.nim);
     _chat.openLeave = _openLeave;
     _chat.knowledgeProvider = () => SiakadContextBuilder.fromLecturer(
       user: widget.lecturer,
       data: _data,
       leaveCount: _leaveInboxCount,
+      leaveRequests: _leaves.inbox,
+      now: _now,
     );
     _now = (widget.clock ?? DateTime.now)().toLocal();
     _scroll.addListener(_onScroll);
@@ -100,6 +113,9 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.repository != widget.repository ||
         oldWidget.lecturer.nim != widget.lecturer.nim) {
+      _repository =
+          widget.repository ??
+          SupabaseAdvisorRepository.forLecturer(widget.lecturer);
       _load();
     }
   }
@@ -111,10 +127,26 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
       _error = null;
     });
     try {
-      final result = await widget.repository.load(
+      final result = await _repository.load(
         widget.lecturer.nim,
         now: _now,
       );
+      if (!mounted || request != _requestId) return;
+      final supabase = _supabaseRepo;
+      if (supabase != null && supabase.isEnabled) {
+        try {
+          final remoteLogs = await supabase.loadGuidanceLogs(
+            widget.lecturer.nim,
+          );
+          if (mounted && request == _requestId) {
+            _guidanceLogs
+              ..clear()
+              ..addAll(remoteLogs);
+          }
+        } catch (_) {
+          // Abaikan jika log belum tersedia agar beranda tetap tampil.
+        }
+      }
       if (!mounted || request != _requestId) return;
       setState(() {
         _data = result;
@@ -467,6 +499,8 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
             ),
             const SizedBox(height: 14),
             Text('Catatan Perwalian: ${advisee.note}'),
+            const SizedBox(height: 16),
+            PaStudentProfileSection(advisee: advisee),
             const SizedBox(height: 18),
             Wrap(
               spacing: 10,
@@ -515,6 +549,55 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
                   },
                   icon: Icons.edit_note,
                 ),
+                if (advisee.isUnderStudyMonitoring) ...[
+                  DashboardAction(
+                    'Tandai Lulus / Yudisium',
+                    () async {
+                      final ok = await _confirmAction(
+                        title: 'Tandai Mahasiswa Lulus / Yudisium?',
+                        message:
+                            'Tandai ${advisee.name} (${advisee.nim}) sebagai Lulus / Yudisium? Mahasiswa akan otomatis keluar dari daftar Pantauan Masa Studi (Smt 9+).',
+                      );
+                      if (!mounted || !ok) return;
+                      _updatePaStudyProgress(
+                        advisee,
+                        isGraduated: true,
+                        studyStatus: 'Lulus / Yudisium',
+                        note: 'Mahasiswa dinyatakan Lulus / Yudisium oleh Dosen PA.',
+                      );
+                      setDetailState(() {});
+                      _message(
+                        '${advisee.name} ditandai Lulus / Yudisium dan keluar dari pantauan masa studi.',
+                      );
+                    },
+                    icon: Icons.school_outlined,
+                  ),
+                  if (advisee.semester < advisee.maxSemesters)
+                    DashboardAction(
+                      'Lanjut Semester (${advisee.semester + 1})',
+                      () {
+                        final nextSem = advisee.semester + 1;
+                        final nextTier = nextSem >= 13
+                            ? 'Kritis Batas DO'
+                            : nextSem >= 11
+                            ? 'Waspada Masa Studi'
+                            : 'Studi Lanjut';
+                        _updatePaStudyProgress(
+                          advisee,
+                          semester: nextSem,
+                          studyStatus:
+                              '$nextTier · Semester $nextSem/${advisee.maxSemesters}',
+                          note:
+                              'Lanjut ke Semester $nextSem (masih dalam Pantauan Masa Studi hingga lulus).',
+                        );
+                        setDetailState(() {});
+                        _message(
+                          '${advisee.name} diperbarui ke Semester $nextSem ($nextTier).',
+                        );
+                      },
+                      icon: Icons.fast_forward_outlined,
+                    ),
+                ],
               ],
             ),
           ],
@@ -558,9 +641,77 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
             SelectableText(advisee.title),
             const SizedBox(height: 10),
             Text(
-              'Bimbingan terakhir: ${advisee.lastGuidanceDate}',
+              'Bimbingan terakhir: ${advisee.lastGuidanceDate}'
+              '${advisee.totalConsultations > 0 ? ' · Total bimbingan: ${advisee.totalConsultations}x' : ''}',
               style: const TextStyle(color: AppTheme.muted),
             ),
+            if (advisee.nextTarget != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                'Target selanjutnya: ${advisee.nextTarget}',
+                style: const TextStyle(fontSize: 11.5),
+              ),
+            ],
+            if (advisee.hasRevisions) ...[
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEFF6FF),
+                  border: Border.all(color: AppTheme.blue, width: 2),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.compare_arrows_rounded,
+                      color: AppTheme.blue,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'DRAF BEFORE & AFTER REVISI TERSEDIA',
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.blue,
+                            ),
+                          ),
+                          Text(
+                            '${advisee.revisions.first.chapter} (${advisee.revisions.first.status})',
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    DashboardAction(
+                      'Cek Before-After',
+                      () => ThesisRevisionViewerDialog.show(
+                        context,
+                        advisee: advisee,
+                        onAdviseeUpdated: (updated) {
+                          _updateThesisAdvisee(
+                            advisee,
+                            stage: updated.stage,
+                            progress: updated.progress,
+                            lastGuidanceDate: updated.lastGuidanceDate,
+                            pendingAction: updated.pendingAction,
+                            totalConsultations: updated.totalConsultations,
+                            revisions: updated.revisions,
+                          );
+                          setDetailState(() {});
+                        },
+                      ),
+                      icon: Icons.compare_arrows_rounded,
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 18),
             Wrap(
               spacing: 10,
@@ -574,10 +725,12 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
                       hint: 'Contoh: Perbaiki metodologi pada Bab 3.',
                     );
                     if (!mounted || note == null) return;
-                    _guidanceLogs.putIfAbsent(advisee.nim, () => []).insert(
-                      0,
-                      note.isEmpty ? 'Sesi bimbingan rutin tercatat.' : note,
-                    );
+                    final logEntry =
+                        note.isEmpty ? 'Sesi bimbingan rutin tercatat.' : note;
+                    _guidanceLogs
+                        .putIfAbsent(advisee.nim, () => [])
+                        .insert(0, logEntry);
+                    _persistGuidanceLog(advisee.nim, logEntry);
                     _updateThesisAdvisee(
                       advisee,
                       lastGuidanceDate: 'Baru saja',
@@ -612,9 +765,11 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
                             0.0,
                             1.0,
                           );
+                          const accLog = 'ACC tahap berikutnya oleh pembimbing.';
                           _guidanceLogs
                               .putIfAbsent(advisee.nim, () => [])
-                              .insert(0, 'ACC tahap berikutnya oleh pembimbing.');
+                              .insert(0, accLog);
+                          _persistGuidanceLog(advisee.nim, accLog);
                           _updateThesisAdvisee(
                             advisee,
                             stage: nextStage,
@@ -840,15 +995,7 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
       final updated = [
         for (final item in _data.paAdvisees)
           if (item.nim == target.nim)
-            AcademicAdvisee(
-              nim: item.nim,
-              name: item.name,
-              semester: item.semester,
-              gpa: item.gpa,
-              takenCredits: item.takenCredits,
-              krsStatus: status,
-              note: note,
-            )
+            item.copyWith(krsStatus: status, note: note)
           else
             item,
       ];
@@ -859,6 +1006,75 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
         workload: _copyWorkload(paApproved: approvedCount),
       );
     });
+    final supabase = _supabaseRepo;
+    if (supabase != null && supabase.isEnabled) {
+      unawaited(
+        supabase
+            .updatePaKrsStatus(
+              advisorCode: widget.lecturer.nim,
+              studentNim: target.nim,
+              status: status,
+              note: note,
+            )
+            .catchError((_) {}),
+      );
+    }
+  }
+
+  void _updatePaStudyProgress(
+    AcademicAdvisee target, {
+    int? semester,
+    bool? isGraduated,
+    required String studyStatus,
+    required String note,
+  }) {
+    final nextSem = semester ?? target.semester;
+    final nextGrad = isGraduated ?? target.isGraduated;
+    setState(() {
+      final updated = [
+        for (final item in _data.paAdvisees)
+          if (item.nim == target.nim)
+            item.copyWith(
+              semester: nextSem,
+              isGraduated: nextGrad,
+              studyStatus: studyStatus,
+              note: note,
+            )
+          else
+            item,
+      ];
+      _data = _copyData(paAdvisees: updated);
+    });
+    final supabase = _supabaseRepo;
+    if (supabase != null && supabase.isEnabled) {
+      unawaited(
+        supabase
+            .updatePaStudyProgress(
+              advisorCode: widget.lecturer.nim,
+              studentNim: target.nim,
+              semester: nextSem,
+              isGraduated: nextGrad,
+              studyStatus: studyStatus,
+              note: note,
+            )
+            .catchError((_) {}),
+      );
+    }
+  }
+
+  void _persistGuidanceLog(String studentNim, String note) {
+    final supabase = _supabaseRepo;
+    if (supabase != null && supabase.isEnabled) {
+      unawaited(
+        supabase
+            .addGuidanceLog(
+              advisorCode: widget.lecturer.nim,
+              studentNim: studentNim,
+              note: note,
+            )
+            .catchError((_) {}),
+      );
+    }
   }
 
   void _updateThesisAdvisee(
@@ -867,20 +1083,20 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
     double? progress,
     String? lastGuidanceDate,
     String? pendingAction,
+    int? totalConsultations,
+    List<ThesisRevisionDiff>? revisions,
   }) {
     setState(() {
       final updated = [
         for (final item in _data.thesisAdvisees)
           if (item.nim == target.nim)
-            ThesisAdvisee(
-              nim: item.nim,
-              name: item.name,
-              title: item.title,
-              roleInThesis: item.roleInThesis,
-              stage: stage ?? item.stage,
-              progress: progress ?? item.progress,
-              lastGuidanceDate: lastGuidanceDate ?? item.lastGuidanceDate,
-              pendingAction: pendingAction ?? item.pendingAction,
+            item.copyWith(
+              stage: stage,
+              progress: progress,
+              lastGuidanceDate: lastGuidanceDate,
+              pendingAction: pendingAction,
+              totalConsultations: totalConsultations,
+              revisions: revisions,
             )
           else
             item,
@@ -896,6 +1112,21 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
         ),
       );
     });
+    final supabase = _supabaseRepo;
+    if (supabase != null && supabase.isEnabled) {
+      unawaited(
+        supabase
+            .updateThesisProgress(
+              advisorCode: widget.lecturer.nim,
+              studentNim: target.nim,
+              stage: stage ?? target.stage,
+              progress: progress ?? target.progress,
+              lastGuidanceDate: lastGuidanceDate ?? target.lastGuidanceDate,
+              pendingAction: pendingAction ?? target.pendingAction,
+            )
+            .catchError((_) {}),
+      );
+    }
   }
 
   LecturerWorkload _copyWorkload({
@@ -973,6 +1204,145 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
           ),
   );
 
+  void _openGradeInputWorkflow() => _details(
+    'Input Nilai Mahasiswa',
+    StatefulBuilder(
+      builder: (context, setDetailState) => GradeInputWorkflowPanel(
+        courses: _data.courses,
+        advisees: _data.paAdvisees,
+        onSubmitGrades: (course, avg) async {
+          final ok = await _confirmAction(
+            title: 'Finalisasi Nilai Kelas?',
+            message:
+                'Simpan & finalisasi nilai ${course.code} Kelas ${course.classCode} (rata-rata ${avg.toStringAsFixed(1)})?',
+          );
+          if (!mounted || !ok) return;
+          final wasSubmitted = course.gradeSubmitted;
+          final key = '${course.code}-${course.classCode}';
+          setState(() {
+            final updatedCourses = [
+              for (final c in _data.courses)
+                if (c.code == course.code && c.classCode == course.classCode)
+                  LecturerCourseClass(
+                    code: c.code,
+                    title: c.title,
+                    classCode: c.classCode,
+                    credits: c.credits,
+                    studentCount: c.studentCount,
+                    scheduleText: c.scheduleText,
+                    room: c.room,
+                    method: c.method,
+                    completedMeetings: c.completedMeetings,
+                    totalMeetings: c.totalMeetings,
+                    gradeSubmitted: true,
+                  )
+                else
+                  c,
+            ];
+            _courseLogs
+                .putIfAbsent(key, () => [])
+                .insert(
+                  0,
+                  'Nilai kelas difinalisasi (rata-rata ${avg.toStringAsFixed(1)}).',
+                );
+            _data = _copyData(
+              courses: updatedCourses,
+              workload: _copyWorkload(
+                gradedClasses: wasSubmitted
+                    ? _data.workload.gradedClasses
+                    : _data.workload.gradedClasses + 1,
+              ),
+            );
+          });
+          setDetailState(() {});
+          _persistCourseProgress(course, gradeSubmitted: true);
+          _message(
+            'Nilai ${course.code} Kelas ${course.classCode} berhasil difinalisasi.',
+          );
+        },
+      ),
+    ),
+  );
+
+  void _openAttendanceWorkflow() => _details(
+    'Presensi Kelas & BAP',
+    StatefulBuilder(
+      builder: (context, setDetailState) => AttendanceWorkflowPanel(
+        courses: _data.courses,
+        advisees: _data.paAdvisees,
+        courseLogs: _courseLogs,
+        leaveInboxCount: _leaveInboxCount,
+        onSaveAttendance: (course, topic, present, total) async {
+          final nextMeetings = (course.completedMeetings + 1).clamp(
+            0,
+            course.totalMeetings,
+          );
+          final delta = nextMeetings - course.completedMeetings;
+          final key = '${course.code}-${course.classCode}';
+          setState(() {
+            final updatedCourses = [
+              for (final c in _data.courses)
+                if (c.code == course.code && c.classCode == course.classCode)
+                  LecturerCourseClass(
+                    code: c.code,
+                    title: c.title,
+                    classCode: c.classCode,
+                    credits: c.credits,
+                    studentCount: c.studentCount,
+                    scheduleText: c.scheduleText,
+                    room: c.room,
+                    method: c.method,
+                    completedMeetings: nextMeetings,
+                    totalMeetings: c.totalMeetings,
+                    gradeSubmitted: c.gradeSubmitted,
+                  )
+                else
+                  c,
+            ];
+            _courseLogs
+                .putIfAbsent(key, () => [])
+                .insert(
+                  0,
+                  'Pertemuan $nextMeetings ($present/$total hadir): $topic',
+                );
+            _data = _copyData(
+              courses: updatedCourses,
+              workload: _copyWorkload(
+                completedMeetings: _data.workload.completedMeetings + delta,
+              ),
+            );
+          });
+          setDetailState(() {});
+          _persistCourseProgress(course, completedMeetings: nextMeetings);
+          _message(
+            'Presensi & BAP Pertemuan $nextMeetings (${course.code}) tersimpan.',
+          );
+        },
+      ),
+    ),
+  );
+
+  void _persistCourseProgress(
+    LecturerCourseClass course, {
+    int? completedMeetings,
+    bool? gradeSubmitted,
+  }) {
+    final supabase = _supabaseRepo;
+    if (supabase != null && supabase.isEnabled) {
+      unawaited(
+        supabase
+            .updateCourseProgress(
+              advisorCode: widget.lecturer.nim,
+              courseCode: course.code,
+              classCode: course.classCode,
+              completedMeetings: completedMeetings,
+              gradeSubmitted: gradeSubmitted,
+            )
+            .catchError((_) {}),
+      );
+    }
+  }
+
   void _quickAction(String label) {
     switch (label) {
       case 'Smart Chatbot':
@@ -982,14 +1352,9 @@ class _LecturerDashboardPageState extends State<LecturerDashboardPage> {
       case 'Jadwal Mengajar':
         _allSchedules();
       case 'Input Nilai':
+        _openGradeInputWorkflow();
       case 'Presensi Kelas':
-        _details(
-          label,
-          LecturerCoursesPanel(
-            courses: _data.courses,
-            onOpen: _courseDetails,
-          ),
-        );
+        _openAttendanceWorkflow();
       case 'Perwalian PA':
         _details(
           'Perwalian Mahasiswa (PA)',

@@ -114,6 +114,7 @@ class ChatPolicy {
     RequestPlan? previous,
     DateTime? now,
     bool hasSiakadContext = false,
+    bool paFocusOnly = false,
   }) {
     final v = normalize(input);
     // Pilihan angka berlaku hanya untuk jawaban terakhir. Tombol membawa
@@ -123,7 +124,12 @@ class ChatPolicy {
       if (number != null) {
         final index = (int.tryParse(number.group(1)!) ?? 0) - 1;
         if (index >= 0 && index < previous.choices.length) {
-          return route(previous.choices[index].prompt, now: now);
+          return route(
+            previous.choices[index].prompt,
+            now: now,
+            hasSiakadContext: hasSiakadContext,
+            paFocusOnly: paFocusOnly,
+          );
         }
         return RequestPlan(
           RequestKind.clarify,
@@ -143,7 +149,12 @@ class ChatPolicy {
     if (RegExp(r'^(pengertian|pengertiannya|definisi|artinya|apa itu)$')
         .hasMatch(v)) {
       if (previous?.studentTopic != null) {
-        return route('apa itu ${previous!.studentTopic}', now: now);
+        return route(
+          'apa itu ${previous!.studentTopic}',
+          now: now,
+          hasSiakadContext: hasSiakadContext,
+          paFocusOnly: paFocusOnly,
+        );
       }
       return const RequestPlan(
         RequestKind.clarify,
@@ -179,6 +190,13 @@ class ChatPolicy {
       v,
       r'\b(kirim|kirimkan|kirimkanlah|ajukan|setujui|bayarkan|submit|send|approve)\b|sudah dikirim|status pengajuan',
     );
+    final askingReadOnlyStatus =
+        hasSiakadContext &&
+        _has(
+          v,
+          r'\b(siapa|berapa|daftar|lihat|cek|ringkasan|status|antrean|menunggu|kotak masuk)\b',
+        ) &&
+        !_has(v, r'\b(kirim|kirimkan|kirimkanlah|bayarkan|submit|send)\b');
     // Permintaan izin singkat membuka layanan, bukan meminta model mengarang arti.
     final leave = _has(
       v,
@@ -209,7 +227,7 @@ class ChatPolicy {
         actions: const [HelpTopic.letter],
       );
     }
-    if (sending) {
+    if (sending && !askingReadOnlyStatus) {
       return const RequestPlan(
         RequestKind.action,
         text: 'Pengiriman, pelacakan, dan persetujuan belum terhubung. Saya belum mengirim atau mengubah apa pun. Anda dapat menyiapkan draf untuk diperiksa sendiri.',
@@ -362,6 +380,37 @@ class ChatPolicy {
         studentTopic: StudentIntents.matchTopics(v).firstOrNull?.id,
       );
     }
+    // Mode fokus khusus Dosen PA (Pembimbing): hanya menjawab topik lingkungan kampus
+    // yang relevan dengan peran Dosen PA (perwalian, mahasiswa akhir Smt 9, peminatan,
+    // grafik/penurunan IPS, bimbingan TA, dan panduan kampus).
+    if (paFocusOnly && !isDosenPaCampusTopic(v)) {
+      return const RequestPlan(
+        RequestKind.outOfScope,
+        text:
+            'Maaf, asisten ini khusus membantu lingkungan kampus untuk peran Dosen PA (Pembimbing) — '
+            'meliputi perwalian & ACC/revisi KRS, mahasiswa akhir (Semester 9), clustering peminatan & mata kuliah, '
+            'grafik tren IPK & IPS, notifikasi & alasan penurunan IPS, permasalahan mahasiswa, bimbingan/sidang TA, '
+            'serta panduan akademik kampus. Saya tidak menjawab pertanyaan di luar lingkungan kampus atau di luar peran Dosen PA.',
+        choices: [
+          ChatChoice(
+            'Mahasiswa Akhir (Smt 9)',
+            'Siapa saja mahasiswa akhir semester 9 bimbingan PA saya?',
+          ),
+          ChatChoice(
+            'Notifikasi IPS Turun',
+            'Siapa mahasiswa PA yang IPS-nya turun dan apa alasannya?',
+          ),
+          ChatChoice(
+            'Clustering Peminatan PA',
+            'Bagaimana clustering peminatan dan mata kuliah mahasiswa PA saya?',
+          ),
+          ChatChoice(
+            'PA Menunggu ACC KRS',
+            'Siapa saja mahasiswa PA yang menunggu ACC KRS?',
+          ),
+        ],
+      );
+    }
     // Tolak pertanyaan di luar lingkup SIAKAD agar AI tidak mengambil/mengarang info luar.
     if (!isSiakadTopic(v)) {
       return const RequestPlan(
@@ -382,12 +431,35 @@ class ChatPolicy {
     return const RequestPlan(RequestKind.study);
   }
 
+  /// Memeriksa apakah pertanyaan berada dalam lingkup ketat lingkungan kampus
+  /// khusus peran Dosen PA (Pembimbing Akademik & Pembimbing TA).
+  static bool isDosenPaCampusTopic(String normalized) {
+    final clearlyExternal = _has(
+      normalized,
+      r'\b(bola|liga|pertandingan|piala dunia|sepakbola|basket|badminton|kurs|tukar|rupiah|dolar|saham|crypto|bitcoin|emas|resep|masak|goreng|makanan|minuman|cuaca|hujan|gempa|presiden|menteri|politik|pemilu|film|drakor|anime|artis|lagu|musik|game|wisata|hotel|pesawat|kereta|tiket|python|javascript|php|html|css|java|golang)\b',
+    );
+    final nonPaCampusTopic =
+        _has(
+          normalized,
+          r'\b(tagihan|ukt|spp|bayar|pembayaran|beasiswa|kkn|konseling psikolog)\b',
+        ) &&
+        !_has(
+          normalized,
+          r'\b(pa|perwalian|pembimbing|bimbingan|krs|ipk|ips|semester 9|smt 9|peminatan|cluster|skripsi|ta)\b',
+        );
+    if (clearlyExternal || nonPaCampusTopic) return false;
+    return _has(
+      normalized,
+      r'\b(siakad|fasilkom|kampus|campus|akademik|pa|perwalian|pembimbing|bimbingan|krs|khs|ipk|ips|sks|nim|nidn|dosen|mahasiswa|semester|smt|akhir|peminatan|cluster|clustering|grafik|turun|penurunan|notifikasi|peringatan|permasalahan|masalah|alasan|mengulang|kehadiran|presensi|nilai|mata kuliah|matkul|mk|kelas|jadwal|mengajar|diampu|ampu|acc|revisi|ta|tugas akhir|skripsi|sidang|sempro|proposal|bab|tahap|review|kuota|rubrik|pedoman|panduan|prosedur|pengumuman|berita|izin|bap|profil|beban|statistik|ringkasan|lulus|kelulusan|lulusan|yudisium|cuti|tindak lanjut|rekomendasi|kotak masuk|pantauan|percepatan|batas|do|prioritas|urgent|mendesak|eksekutif|tertinggi|terendah|rata|analisis|ranking|peringkat|performa|distribusi|before|after|draf|kelebihan|melebihi|rincian|saran|solusi|[a-z]{2}\d{4})\b',
+    );
+  }
+
   /// Memeriksa apakah pertanyaan berada dalam lingkup SIAKAD Campus App.
   /// Menolak topik eksternal meskipun mengandung kata umum seperti "jadwal" atau "nilai".
   static bool isSiakadTopic(String normalized) {
     final explicitSiakad = _has(
       normalized,
-      r'\b(siakad|fasilkom|krs|khs|ipk|ips|sks|nim|nip|nidn|bap|perwalian|sempro|skripsi|tesis|disertasi|yudisium|wisuda|rps|ekivalensi|kkp|kkn|ukt|spp|dosen|mahasiswa|kuliah|semester|prodi|fakultas|bimbingan)\b',
+      r'\b(siakad|fasilkom|krs|khs|ipk|ips|sks|nim|nip|nidn|bap|perwalian|sempro|skripsi|tesis|disertasi|yudisium|wisuda|rps|ekivalensi|kkp|kkn|ukt|spp|dosen|mahasiswa|kuliah|semester|prodi|fakultas|bimbingan|mengajar|diampu|pembimbing|rubrik|lektor|homebase|[a-z]{2}\d{4})\b',
     );
     final clearlyExternal = _has(
       normalized,
@@ -398,7 +470,7 @@ class ChatPolicy {
         studentTopics.any((topic) => topic.matcher.hasMatch(normalized)) ||
         _has(
           normalized,
-          r'\b(campus|kampus|akademik|pa|ta|jadwal|nilai|presensi|absensi|tagihan|pembayaran|izin|cuti|sidang|proposal|beasiswa|konseling|biodata|profil|kurikulum|pengumuman|berita|panduan|pedoman|angkatan|kelas|ruang|mata kuliah|mk|ujian|uts|uas|tugas|magang|pkl|login|password|akun|chatbot|surat|kendala|beranda|dashboard|ampu|acc|revisi)\b',
+          r'\b(campus|kampus|akademik|pa|ta|jadwal|nilai|presensi|absensi|tagihan|pembayaran|izin|cuti|sidang|proposal|beasiswa|konseling|biodata|profil|kurikulum|pengumuman|berita|panduan|pedoman|angkatan|kelas|ruang|mata kuliah|mk|ujian|uts|uas|tugas|magang|pkl|login|password|akun|chatbot|surat|kendala|beranda|dashboard|ampu|acc|revisi|beban|kuota|review|pertemuan|kehadiran|hybrid|tatap muka|bab|tahap|antrean|kandidat|penilaian|hibah|workshop|template|statistik|ringkasan|tindak lanjut|kotak masuk|cluster|clustering|peminatan|turun|penurunan|notifikasi|grafik|permasalahan|mengulang|akhir)\b',
         );
   }
 

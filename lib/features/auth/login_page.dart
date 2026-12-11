@@ -277,10 +277,36 @@ class _LoginPageState extends State<LoginPage> {
                   spacing: 8,
                   runSpacing: 8,
                   children: [
-                    _demoChip('Mahasiswa', '20240801001'),
-                    _demoChip('Dosen Akademik', 'DOS001'),
-                    _demoChip('Dosen + Pembimbing TA', 'DOS002'),
-                    _demoChip('BAP', 'BAP001'),
+                    _demoChip(
+                      'Mhs · Reifan',
+                      '20240801001',
+                      Icons.person_outline,
+                      AppTheme.blue,
+                    ),
+                    _demoChip(
+                      'Mhs · Nadia',
+                      '20240801002',
+                      Icons.person_outline,
+                      const Color(0xFF198754),
+                    ),
+                    _demoChip(
+                      'Dosen Akademik',
+                      'DOS001',
+                      Icons.badge_outlined,
+                      const Color(0xFFED7D21),
+                    ),
+                    _demoChip(
+                      'Dosen + TA',
+                      'DOS002',
+                      Icons.school_outlined,
+                      const Color(0xFF873DD1),
+                    ),
+                    _demoChip(
+                      'Petugas BAP',
+                      'BAP001',
+                      Icons.verified_user_outlined,
+                      AppTheme.red,
+                    ),
                   ],
                 ),
               ],
@@ -291,30 +317,43 @@ class _LoginPageState extends State<LoginPage> {
     ),
   );
 
-  Widget _demoChip(String label, String id) => InkWell(
-    onTap: _loading
-        ? null
-        : () {
-            setState(() {
-              _identity.text = id;
-              _password.text = '123456';
-              _error = null;
-            });
-          },
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF2F8FF),
-        border: Border.all(color: AppTheme.blue.withValues(alpha: .4)),
-      ),
-      child: Text(
-        '$label ($id)',
-        style: const TextStyle(
-          fontSize: 10,
-          fontWeight: FontWeight.bold,
-          color: AppTheme.blue,
+  Widget _demoChip(String label, String id, IconData icon, Color color) =>
+      Material(
+        color: color.withValues(alpha: .07),
+        borderRadius: BorderRadius.circular(10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: _loading
+              ? null
+              : () {
+                  setState(() {
+                    _identity.text = id;
+                    _password.text = '123456';
+                    _error = null;
+                  });
+                },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: color.withValues(alpha: .45), width: 1.5),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 14, color: color),
+                const SizedBox(width: 6),
+                Text(
+                  '$label ($id)',
+                  style: TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    color: color,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
-    ),
-  );
+      );
 }

@@ -494,8 +494,18 @@ class AcademicAdviseesPanel extends StatefulWidget {
   State<AcademicAdviseesPanel> createState() => _AcademicAdviseesPanelState();
 }
 
+enum _PaFilter {
+  all,
+  studyMonitoring,
+  ipsDrop,
+  pending,
+  approved,
+  revision,
+  graduated,
+}
+
 class _AcademicAdviseesPanelState extends State<AcademicAdviseesPanel> {
-  KrsApprovalStatus? _filter;
+  _PaFilter _filter = _PaFilter.all;
   String _query = '';
   bool _sortByName = false;
   final _searchCtrl = TextEditingController();
@@ -509,17 +519,49 @@ class _AcademicAdviseesPanelState extends State<AcademicAdviseesPanel> {
   @override
   Widget build(BuildContext context) {
     final q = _query.trim().toLowerCase();
+    final alertAdvisees = widget.advisees.where((a) => a.hasIpsDrop).toList();
+    final monitoringList =
+        widget.advisees.where((a) => a.isUnderStudyMonitoring).toList();
+    final graduatedCount = widget.advisees.where((a) => a.isGraduated).length;
+
     final filtered = widget.advisees.where((a) {
-      if (_filter != null && a.krsStatus != _filter) return false;
+      final passFilter = switch (_filter) {
+        _PaFilter.all => true,
+        _PaFilter.studyMonitoring => a.isUnderStudyMonitoring,
+        _PaFilter.ipsDrop => a.hasIpsDrop,
+        _PaFilter.pending =>
+            !a.isGraduated && a.krsStatus == KrsApprovalStatus.pending,
+        _PaFilter.approved =>
+            !a.isGraduated && a.krsStatus == KrsApprovalStatus.approved,
+        _PaFilter.revision =>
+            !a.isGraduated && a.krsStatus == KrsApprovalStatus.revision,
+        _PaFilter.graduated => a.isGraduated,
+      };
+      if (!passFilter) return false;
       if (q.isEmpty) return true;
       return a.name.toLowerCase().contains(q) ||
-          a.nim.toLowerCase().contains(q);
+          a.nim.toLowerCase().contains(q) ||
+          a.interestCluster.toLowerCase().contains(q) ||
+          a.monitoringTier.label.toLowerCase().contains(q) ||
+          'semester ${a.semester}'.contains(q);
     }).toList();
 
     if (_sortByName) {
       filtered.sort((a, b) => a.name.compareTo(b.name));
     } else {
-      filtered.sort((a, b) => b.krsStatus.index.compareTo(a.krsStatus.index));
+      filtered.sort((a, b) {
+        final aScore =
+            (a.monitoringTier == StudyMonitoringTier.criticalDo ? 8 : 0) +
+            (a.hasIpsDrop ? 4 : 0) +
+            (a.isUnderStudyMonitoring ? 2 : 0) +
+            (a.isGraduated ? -5 : a.krsStatus.index);
+        final bScore =
+            (b.monitoringTier == StudyMonitoringTier.criticalDo ? 8 : 0) +
+            (b.hasIpsDrop ? 4 : 0) +
+            (b.isUnderStudyMonitoring ? 2 : 0) +
+            (b.isGraduated ? -5 : b.krsStatus.index);
+        return bScore.compareTo(aScore);
+      });
     }
 
     return DashboardPanel(
@@ -538,9 +580,24 @@ class _AcademicAdviseesPanelState extends State<AcademicAdviseesPanel> {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (alertAdvisees.isNotEmpty || monitoringList.isNotEmpty) ...[
+                  _PaNotificationBanner(
+                    alertAdvisees: alertAdvisees,
+                    monitoringCount: monitoringList.length,
+                    criticalDoCount: monitoringList
+                        .where(
+                          (a) =>
+                              a.monitoringTier == StudyMonitoringTier.criticalDo,
+                        )
+                        .length,
+                    onOpen: widget.onOpen,
+                  ),
+                  const SizedBox(height: 12),
+                ],
                 _PanelSearchField(
                   controller: _searchCtrl,
-                  hint: 'Cari nama atau NIM mahasiswa PA...',
+                  hint:
+                      'Cari nama, NIM, peminatan, batas DO, atau semester 9-14...',
                   onChanged: (v) => setState(() => _query = v),
                 ),
                 const SizedBox(height: 10),
@@ -550,32 +607,50 @@ class _AcademicAdviseesPanelState extends State<AcademicAdviseesPanel> {
                   children: [
                     _FilterChipButton(
                       label: 'Semua (${widget.advisees.length})',
-                      selected: _filter == null,
-                      onTap: () => setState(() => _filter = null),
+                      selected: _filter == _PaFilter.all,
+                      onTap: () => setState(() => _filter = _PaFilter.all),
+                    ),
+                    _FilterChipButton(
+                      label: 'Pantauan Masa Studi (${monitoringList.length})',
+                      selected: _filter == _PaFilter.studyMonitoring,
+                      color: const Color(0xFF7B3FD1),
+                      onTap: () => setState(
+                        () => _filter = _PaFilter.studyMonitoring,
+                      ),
+                    ),
+                    _FilterChipButton(
+                      label: 'IPS Turun (${alertAdvisees.length})',
+                      selected: _filter == _PaFilter.ipsDrop,
+                      color: AppTheme.red,
+                      onTap: () => setState(() => _filter = _PaFilter.ipsDrop),
                     ),
                     _FilterChipButton(
                       label:
-                          'Menunggu (${widget.advisees.where((a) => a.krsStatus == KrsApprovalStatus.pending).length})',
-                      selected: _filter == KrsApprovalStatus.pending,
+                          'Menunggu (${widget.advisees.where((a) => !a.isGraduated && a.krsStatus == KrsApprovalStatus.pending).length})',
+                      selected: _filter == _PaFilter.pending,
                       color: const Color(0xFFED7D21),
-                      onTap: () =>
-                          setState(() => _filter = KrsApprovalStatus.pending),
+                      onTap: () => setState(() => _filter = _PaFilter.pending),
                     ),
                     _FilterChipButton(
                       label:
-                          'Disetujui (${widget.advisees.where((a) => a.krsStatus == KrsApprovalStatus.approved).length})',
-                      selected: _filter == KrsApprovalStatus.approved,
+                          'Disetujui (${widget.advisees.where((a) => !a.isGraduated && a.krsStatus == KrsApprovalStatus.approved).length})',
+                      selected: _filter == _PaFilter.approved,
+                      color: const Color(0xFF198754),
+                      onTap: () => setState(() => _filter = _PaFilter.approved),
+                    ),
+                    _FilterChipButton(
+                      label:
+                          'Revisi (${widget.advisees.where((a) => !a.isGraduated && a.krsStatus == KrsApprovalStatus.revision).length})',
+                      selected: _filter == _PaFilter.revision,
+                      color: AppTheme.red,
+                      onTap: () => setState(() => _filter = _PaFilter.revision),
+                    ),
+                    _FilterChipButton(
+                      label: 'Lulusan ($graduatedCount)',
+                      selected: _filter == _PaFilter.graduated,
                       color: const Color(0xFF198754),
                       onTap: () =>
-                          setState(() => _filter = KrsApprovalStatus.approved),
-                    ),
-                    _FilterChipButton(
-                      label:
-                          'Revisi (${widget.advisees.where((a) => a.krsStatus == KrsApprovalStatus.revision).length})',
-                      selected: _filter == KrsApprovalStatus.revision,
-                      color: AppTheme.red,
-                      onTap: () =>
-                          setState(() => _filter = KrsApprovalStatus.revision),
+                          setState(() => _filter = _PaFilter.graduated),
                     ),
                   ],
                 ),
@@ -594,7 +669,7 @@ class _AcademicAdviseesPanelState extends State<AcademicAdviseesPanel> {
                                 'Ubah kata kunci pencarian atau pilih filter lain.',
                           )
                         : Column(
-                            key: ValueKey('pa-${_filter?.name}-$_query-$_sortByName'),
+                            key: ValueKey('pa-${_filter.name}-$_query-$_sortByName'),
                             children: [
                               for (var i = 0; i < filtered.length; i++) ...[
                                 if (i > 0) const SizedBox(height: 10),
@@ -613,6 +688,120 @@ class _AcademicAdviseesPanelState extends State<AcademicAdviseesPanel> {
   }
 }
 
+class _PaNotificationBanner extends StatelessWidget {
+  const _PaNotificationBanner({
+    required this.alertAdvisees,
+    required this.monitoringCount,
+    required this.criticalDoCount,
+    required this.onOpen,
+  });
+
+  final List<AcademicAdvisee> alertAdvisees;
+  final int monitoringCount;
+  final int criticalDoCount;
+  final ValueChanged<AcademicAdvisee> onOpen;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: const Color(0xFFFFF4F4),
+      border: Border.all(color: AppTheme.red, width: 2),
+      boxShadow: const [
+        BoxShadow(color: Color(0x18D92D20), offset: Offset(3, 3)),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Icon(
+              Icons.notifications_active_rounded,
+              size: 16,
+              color: AppTheme.red,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'PANTAUAN MASA STUDI (SMT 9–14) & NOTIFIKASI PA · $monitoringCount PANTAUAN'
+                '${criticalDoCount > 0 ? ' ($criticalDoCount KRITIS DO)' : ''} · ${alertAdvisees.length} IPS TURUN',
+                style: const TextStyle(
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.red,
+                ),
+              ),
+            ),
+          ],
+        ),
+        if (alertAdvisees.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          for (final a in alertAdvisees) ...[
+            InkWell(
+              onTap: () => onOpen(a),
+              child: Container(
+                margin: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  border: Border.all(
+                    color: AppTheme.red.withValues(alpha: .45),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${a.name} (Smt ${a.semester}) · IPS ${a.ipsDropAlert!.previousIps.toStringAsFixed(2)} → ${a.ipsDropAlert!.currentIps.toStringAsFixed(2)} (-${a.ipsDropAlert!.dropAmount.toStringAsFixed(2)})',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              color: AppTheme.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Alasan utama: ${a.ipsDropAlert!.causes.first}',
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: AppTheme.muted,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    InfoChip(
+                      a.ipsDropAlert!.severity,
+                      color: a.ipsDropAlert!.severity == 'Kritis'
+                          ? AppTheme.red
+                          : const Color(0xFFED7D21),
+                    ),
+                    const Icon(
+                      Icons.chevron_right,
+                      size: 16,
+                      color: AppTheme.muted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
+      ],
+    ),
+  );
+}
+
 class _PaCard extends StatelessWidget {
   const _PaCard({required this.advisee, required this.onTap});
 
@@ -626,6 +815,7 @@ class _PaCard extends StatelessWidget {
       KrsApprovalStatus.pending => ('Menunggu ACC', const Color(0xFFED7D21)),
       KrsApprovalStatus.revision => ('Perlu Revisi', AppTheme.red),
     };
+    final alert = advisee.ipsDropAlert;
     return _InteractivePixelCard(
       onTap: onTap,
       child: Column(
@@ -649,8 +839,37 @@ class _PaCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              if (advisee.monitoringTier != StudyMonitoringTier.normal)
+                InfoChip(
+                  advisee.isGraduated
+                      ? 'Lulus / Yudisium'
+                      : '${advisee.monitoringTier.label} · Smt ${advisee.semester}/${advisee.maxSemesters}',
+                  color: switch (advisee.monitoringTier) {
+                    StudyMonitoringTier.criticalDo => AppTheme.red,
+                    StudyMonitoringTier.studyWarning => const Color(0xFFED7D21),
+                    StudyMonitoringTier.extendedStudy =>
+                      const Color(0xFF7B3FD1),
+                    StudyMonitoringTier.graduated => const Color(0xFF198754),
+                    StudyMonitoringTier.normal => AppTheme.blue,
+                  },
+                ),
+              InfoChip(advisee.interestCluster, color: AppTheme.blue),
+              if (alert != null && !advisee.isGraduated)
+                InfoChip(
+                  'IPS Turun -${alert.dropAmount.toStringAsFixed(2)}',
+                  color: AppTheme.red,
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
           Text(
-            'Semester ${advisee.semester} · IPK ${advisee.gpa.toStringAsFixed(2)} · ${advisee.takenCredits} SKS',
+            'Semester ${advisee.semester} · IPK ${advisee.gpa.toStringAsFixed(2)}'
+            '${advisee.latestIps == null ? '' : ' · IPS ${advisee.latestIps!.toStringAsFixed(2)}'}'
+            ' · ${advisee.passedCredits > 0 ? 'Lulus ${advisee.passedCredits}/${advisee.requiredCredits} SKS' : '${advisee.takenCredits} SKS'}',
             style: const TextStyle(fontSize: 11, color: AppTheme.muted),
           ),
           const SizedBox(height: 4),
@@ -659,6 +878,734 @@ class _PaCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Profil lengkap mahasiswa bimbingan PA: ringkasan akademik, notifikasi penurunan IPS
+/// beserta penyebab & permasalahan, grafik IPK & IPS per semester, serta clustering peminatan.
+class PaStudentProfileSection extends StatelessWidget {
+  const PaStudentProfileSection({super.key, required this.advisee});
+
+  final AcademicAdvisee advisee;
+
+  @override
+  Widget build(BuildContext context) {
+    final alert = advisee.ipsDropAlert;
+    final progress = advisee.requiredCredits > 0
+        ? (advisee.passedCredits / advisee.requiredCredits).clamp(0.0, 1.0)
+        : 0.0;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 1. Ringkasan Akademik Lengkap
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFF5F9FE),
+            border: Border.all(color: AppTheme.ink, width: 2),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'PROFIL AKADEMIK MAHASISWA',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.blue,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  InfoChip(advisee.studyStatus, color: advisee.isFinalYear ? const Color(0xFF7B3FD1) : AppTheme.blue),
+                  InfoChip('IPK ${advisee.gpa.toStringAsFixed(2)}'),
+                  if (advisee.latestIps != null)
+                    InfoChip(
+                      'IPS Terakhir ${advisee.latestIps!.toStringAsFixed(2)}',
+                      color: alert != null ? AppTheme.red : const Color(0xFF198754),
+                    ),
+                  if (advisee.attendanceRate != null)
+                    InfoChip(
+                      'Kehadiran ${(advisee.attendanceRate! * 100).round()}%',
+                      color: advisee.attendanceRate! < 0.75
+                          ? AppTheme.red
+                          : const Color(0xFF198754),
+                    ),
+                  InfoChip(
+                    'Mengulang: ${advisee.retakeCount} MK',
+                    color: advisee.retakeCount > 0
+                        ? const Color(0xFFED7D21)
+                        : AppTheme.muted,
+                  ),
+                  InfoChip(
+                    'SKS KRS: ${advisee.takenCredits}/${advisee.maxCredits}',
+                    color: advisee.exceedsMaxCredits
+                        ? AppTheme.red
+                        : AppTheme.blue,
+                  ),
+                ],
+              ),
+              if (advisee.entryYear != null ||
+                  advisee.lastConsultation != null ||
+                  advisee.phone != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  '${advisee.major}'
+                  '${advisee.entryYear == null ? '' : ' · Angkatan ${advisee.entryYear}'}'
+                  '${advisee.lastConsultation == null ? '' : ' · Konsultasi terakhir: ${advisee.lastConsultation}'}'
+                  '${advisee.phone == null ? '' : ' · Kontak: ${advisee.phone}'}',
+                  style: const TextStyle(fontSize: 10.5, color: AppTheme.muted),
+                ),
+              ],
+              if (advisee.passedCredits > 0) ...[
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Progres SKS Lulus: ${advisee.passedCredits}/${advisee.requiredCredits} SKS',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      'Sisa ${advisee.remainingCredits} SKS',
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.muted,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 8,
+                  backgroundColor: const Color(0xFFDCE7F2),
+                  valueColor: AlwaysStoppedAnimation(
+                    advisee.isFinalYear
+                        ? const Color(0xFF7B3FD1)
+                        : AppTheme.blue,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+
+        // 1B. Kartu Pantauan Masa Studi (Smt 9-14) & Percepatan Kelulusan
+        if (advisee.isUnderStudyMonitoring || advisee.isGraduated) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: advisee.isGraduated
+                  ? const Color(0xFFF0FDF4)
+                  : advisee.monitoringTier == StudyMonitoringTier.criticalDo
+                  ? const Color(0xFFFFF4F4)
+                  : const Color(0xFFF8F5FF),
+              border: Border.all(
+                color: switch (advisee.monitoringTier) {
+                  StudyMonitoringTier.criticalDo => AppTheme.red,
+                  StudyMonitoringTier.studyWarning => const Color(0xFFED7D21),
+                  StudyMonitoringTier.extendedStudy => const Color(0xFF7B3FD1),
+                  StudyMonitoringTier.graduated => const Color(0xFF198754),
+                  StudyMonitoringTier.normal => AppTheme.blue,
+                },
+                width: 2,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      advisee.isGraduated
+                          ? Icons.school_rounded
+                          : Icons.hourglass_bottom_rounded,
+                      size: 16,
+                      color: switch (advisee.monitoringTier) {
+                        StudyMonitoringTier.criticalDo => AppTheme.red,
+                        StudyMonitoringTier.studyWarning =>
+                          const Color(0xFFED7D21),
+                        StudyMonitoringTier.extendedStudy =>
+                          const Color(0xFF7B3FD1),
+                        StudyMonitoringTier.graduated =>
+                          const Color(0xFF198754),
+                        StudyMonitoringTier.normal => AppTheme.blue,
+                      },
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        advisee.isGraduated
+                            ? 'STATUS KELULUSAN · SELESAI PANTAUAN'
+                            : 'PANTAUAN MASA STUDI & PERCEPATAN KELULUSAN',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    InfoChip(
+                      advisee.monitoringTier.label,
+                      color: switch (advisee.monitoringTier) {
+                        StudyMonitoringTier.criticalDo => AppTheme.red,
+                        StudyMonitoringTier.studyWarning =>
+                          const Color(0xFFED7D21),
+                        StudyMonitoringTier.extendedStudy =>
+                          const Color(0xFF7B3FD1),
+                        StudyMonitoringTier.graduated =>
+                          const Color(0xFF198754),
+                        StudyMonitoringTier.normal => AppTheme.blue,
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  advisee.isGraduated
+                      ? 'Mahasiswa telah dinyatakan Lulus / Yudisium dan otomatis keluar dari daftar pantauan masa studi aktif.'
+                      : 'Semester berjalan: ${advisee.semester}/${advisee.maxSemesters} '
+                            '(sisa ${advisee.remainingSemesters} semester menuju batas studi) · '
+                            'Sisa SKS kelulusan: ${advisee.remainingCredits} SKS.',
+                  style: const TextStyle(fontSize: 11, height: 1.45),
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        // 2. Notifikasi Penurunan IPS & Analisis Permasalahan Mahasiswa
+        if (alert != null) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF4F4),
+              border: Border.all(color: AppTheme.red, width: 2),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.warning_amber_rounded,
+                      size: 18,
+                      color: AppTheme.red,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'NOTIFIKASI PENURUNAN IPS (${alert.severity.toUpperCase()})',
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.red,
+                        ),
+                      ),
+                    ),
+                    InfoChip(
+                      'Smt ${alert.fromSemester}→${alert.toSemester}: -${alert.dropAmount.toStringAsFixed(2)}',
+                      color: AppTheme.red,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  alert.summary,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.bold,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                const Text(
+                  'Alasan IPS Turun:',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.red,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                for (final cause in alert.causes)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Text(
+                      '• $cause',
+                      style: const TextStyle(fontSize: 11, height: 1.4),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Permasalahan Mahasiswa:',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF9A3412),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                for (final issue in alert.studentIssues)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Text(
+                      '• $issue',
+                      style: const TextStyle(fontSize: 11, height: 1.4),
+                    ),
+                  ),
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: const Color(0xFFED7D21)),
+                  ),
+                  child: Text(
+                    'Rekomendasi Dosen PA: ${alert.recommendation}',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.ink,
+                      height: 1.4,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+
+        // 3. Grafik Tren IPK & IPS per Semester
+        if (advisee.semesterHistory.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          PaGpaTrendChart(history: advisee.semesterHistory),
+        ],
+
+        // 4. Rincian Mata Kuliah KRS yang Diajukan (Validasi KRS Dosen PA)
+        if (advisee.proposedCourses.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              border: Border.all(
+                color: advisee.exceedsMaxCredits ? AppTheme.red : AppTheme.ink,
+                width: 2,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.assignment_turned_in_outlined,
+                      size: 16,
+                      color: AppTheme.blue,
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'RINCIAN MATA KULIAH KRS DIAJUKAN (${advisee.proposedCourses.length} MK)',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          color: AppTheme.blue,
+                        ),
+                      ),
+                    ),
+                    InfoChip(
+                      '${advisee.takenCredits}/${advisee.maxCredits} SKS',
+                      color: advisee.exceedsMaxCredits
+                          ? AppTheme.red
+                          : const Color(0xFF198754),
+                    ),
+                  ],
+                ),
+                if (advisee.krsSubmissionDate != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Pengajuan: ${advisee.krsSubmissionDate}',
+                    style: const TextStyle(fontSize: 10, color: AppTheme.muted),
+                  ),
+                ],
+                if (advisee.exceedsMaxCredits) ...[
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Peringatan: SKS diajukan melebihi batas maksimal IPK. Minta revisi KRS sebelum ACC.',
+                    style: TextStyle(
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.red,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                for (final mk in advisee.proposedCourses)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF7FAFD),
+                      border: Border.all(color: const Color(0xFFD2E1F0)),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${mk.code} · ${mk.name} (${mk.classSection})',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                '${mk.schedule} · ${mk.room}',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: AppTheme.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        InfoChip('${mk.credits} SKS', color: AppTheme.blue),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+
+        // 5. Clustering Peminatan & Mata Kuliah Peminatan
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border.all(color: AppTheme.ink, width: 2),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const Icon(
+                    Icons.hub_outlined,
+                    size: 16,
+                    color: AppTheme.blue,
+                  ),
+                  const SizedBox(width: 6),
+                  const Expanded(
+                    child: Text(
+                      'CLUSTERING PEMINATAN & MATA KULIAH',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: AppTheme.blue,
+                      ),
+                    ),
+                  ),
+                  if (advisee.clusterMatchScore != null)
+                    InfoChip(
+                      'Kecocokan ${(advisee.clusterMatchScore! * 100).round()}%',
+                      color: const Color(0xFF198754),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Cluster Peminatan: ${advisee.interestCluster}',
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              if (advisee.clusterCourses.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                for (final c in advisee.clusterCourses)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.status == 'Mengulang'
+                          ? const Color(0xFFFFF4F4)
+                          : const Color(0xFFF7FAFD),
+                      border: Border.all(
+                        color: c.status == 'Mengulang'
+                            ? AppTheme.red.withValues(alpha: .5)
+                            : const Color(0xFFD2E1F0),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${c.code} · ${c.title}',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                '${c.credits} SKS · ${c.status}',
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  color: AppTheme.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        InfoChip(
+                          'Nilai ${c.grade}',
+                          color: c.status == 'Mengulang'
+                              ? AppTheme.red
+                              : c.grade.startsWith('A')
+                              ? const Color(0xFF198754)
+                              : AppTheme.blue,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Grafik garis ganda IPK Kumulatif & IPS per Semester (mendukung hingga Semester 9+).
+class PaGpaTrendChart extends StatelessWidget {
+  const PaGpaTrendChart({super.key, required this.history});
+
+  final List<AdviseeSemesterMetric> history;
+
+  @override
+  Widget build(BuildContext context) {
+    final sorted = [...history]
+      ..sort((a, b) => a.semester.compareTo(b.semester));
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppTheme.ink, width: 2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.show_chart_rounded, size: 16, color: AppTheme.blue),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'GRAFIK TREN IPK & IPS PER SEMESTER',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    color: AppTheme.blue,
+                  ),
+                ),
+              ),
+              _legendDot(AppTheme.blue, 'IPK'),
+              const SizedBox(width: 10),
+              _legendDot(const Color(0xFFED7D21), 'IPS'),
+              const SizedBox(width: 10),
+              _legendDot(AppTheme.red, 'Turun'),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 170,
+            width: double.infinity,
+            child: CustomPaint(painter: _PaGpaChartPainter(sorted)),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (var i = 0; i < sorted.length; i++)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: i > 0 && sorted[i - 1].ips - sorted[i].ips >= 0.30
+                        ? const Color(0xFFFFF4F4)
+                        : const Color(0xFFF6FAFE),
+                    border: Border.all(
+                      color: i > 0 && sorted[i - 1].ips - sorted[i].ips >= 0.30
+                          ? AppTheme.red
+                          : const Color(0xFFD2E1F0),
+                    ),
+                  ),
+                  child: Text(
+                    'S${sorted[i].semester}: IPS ${sorted[i].ips.toStringAsFixed(2)} · IPK ${sorted[i].ipk.toStringAsFixed(2)}',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: i > 0 && sorted[i - 1].ips - sorted[i].ips >= 0.30
+                          ? AppTheme.red
+                          : AppTheme.ink,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _legendDot(Color color, String label) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 8,
+        height: 8,
+        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+      ),
+      const SizedBox(width: 4),
+      Text(label, style: const TextStyle(fontSize: 10, color: AppTheme.muted)),
+    ],
+  );
+}
+
+class _PaGpaChartPainter extends CustomPainter {
+  _PaGpaChartPainter(this.points);
+
+  final List<AdviseeSemesterMetric> points;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.isEmpty) return;
+    const leftPad = 32.0;
+    const rightPad = 14.0;
+    const topPad = 12.0;
+    const bottomPad = 24.0;
+    final chartW = (size.width - leftPad - rightPad).clamp(1.0, double.infinity);
+    final chartH = (size.height - topPad - bottomPad).clamp(1.0, double.infinity);
+
+    final gridPaint = Paint()
+      ..color = const Color(0xFFD8E4F0)
+      ..strokeWidth = 1;
+
+    // Garis acuan skala 1.0 - 4.0
+    for (final level in [4.0, 3.0, 2.0, 1.0]) {
+      final y = topPad + chartH * (1 - level / 4.0);
+      canvas.drawLine(
+        Offset(leftPad, y),
+        Offset(size.width - rightPad, y),
+        gridPaint,
+      );
+      final tp = TextPainter(
+        text: TextSpan(
+          text: level.toStringAsFixed(1),
+          style: const TextStyle(fontSize: 9, color: AppTheme.muted),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      tp.paint(canvas, Offset(2, y - tp.height / 2));
+    }
+
+    Offset pos(int index, double value) {
+      final x = points.length == 1
+          ? leftPad + chartW / 2
+          : leftPad + (chartW * index / (points.length - 1));
+      final clamped = value.clamp(0.0, 4.0);
+      final y = topPad + chartH * (1 - clamped / 4.0);
+      return Offset(x, y);
+    }
+
+    final ipkPath = Path();
+    final ipsPath = Path();
+    for (var i = 0; i < points.length; i++) {
+      final pIpk = pos(i, points[i].ipk);
+      final pIps = pos(i, points[i].ips);
+      if (i == 0) {
+        ipkPath.moveTo(pIpk.dx, pIpk.dy);
+        ipsPath.moveTo(pIps.dx, pIps.dy);
+      } else {
+        ipkPath.lineTo(pIpk.dx, pIpk.dy);
+        ipsPath.lineTo(pIps.dx, pIps.dy);
+      }
+    }
+
+    canvas.drawPath(
+      ipkPath,
+      Paint()
+        ..color = AppTheme.blue
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.4,
+    );
+    canvas.drawPath(
+      ipsPath,
+      Paint()
+        ..color = const Color(0xFFED7D21)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2,
+    );
+
+    for (var i = 0; i < points.length; i++) {
+      final pIpk = pos(i, points[i].ipk);
+      final pIps = pos(i, points[i].ips);
+      final isDrop = i > 0 && (points[i - 1].ips - points[i].ips) >= 0.30;
+
+      canvas.drawCircle(pIpk, 3.5, Paint()..color = AppTheme.blue);
+      canvas.drawCircle(
+        pIps,
+        isDrop ? 5.0 : 3.5,
+        Paint()..color = isDrop ? AppTheme.red : const Color(0xFFED7D21),
+      );
+
+      final label = TextPainter(
+        text: TextSpan(
+          text: 'S${points[i].semester}',
+          style: TextStyle(
+            fontSize: 9.5,
+            fontWeight: isDrop ? FontWeight.bold : FontWeight.normal,
+            color: isDrop ? AppTheme.red : AppTheme.muted,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      label.paint(
+        canvas,
+        Offset(pIps.dx - label.width / 2, size.height - bottomPad + 6),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _PaGpaChartPainter oldDelegate) =>
+      oldDelegate.points != points;
 }
 
 /// Panel khusus Dosen Pembimbing TA: daftar mahasiswa bimbingan skripsi/TA dengan filter.

@@ -68,6 +68,7 @@ class _DashboardPageState extends State<DashboardPage> {
   DashboardData _data = const DashboardData();
   // true menampilkan indikator pemuatan dan menonaktifkan tombol muat ulang.
   bool _loading = true;
+  bool _showScrollTop = false;
   // Pesan pemuatan gagal; null berarti belum ada kesalahan yang perlu ditampilkan.
   String? _error;
   // Nomor menu yang aktif: 0 beranda, 1 jadwal, 2 akademik, 3 profil.
@@ -92,8 +93,10 @@ class _DashboardPageState extends State<DashboardPage> {
       student: widget.student,
       data: _data,
       leaveCount: _leaves.inbox.length,
+      now: _now,
     );
     _now = (widget.clock ?? DateTime.now)().toLocal();
+    _scroll.addListener(_onScroll);
     _load();
     // Timer hanya mengubah status/tanggal setiap menit, bukan setiap frame.
     _clockTimer = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -147,12 +150,21 @@ class _DashboardPageState extends State<DashboardPage> {
     }
   }
 
+  void _onScroll() {
+    if (!_scroll.hasClients) return;
+    final show = _scroll.offset > 280;
+    if (show != _showScrollTop) {
+      setState(() => _showScrollTop = show);
+    }
+  }
+
   @override
   // Hentikan jam berkala dan lepaskan pengendali gulir saat beranda ditutup.
   void dispose() {
     _chat.dispose();
     if (widget.leaveRepository == null) _leaves.dispose();
     _clockTimer?.cancel();
+    _scroll.removeListener(_onScroll);
     _scroll.dispose();
     super.dispose();
   }
@@ -314,7 +326,36 @@ class _DashboardPageState extends State<DashboardPage> {
       // Deteksi teks yang diperbesar agar header dapat memberi ruang lebih banyak.
       final largeText = MediaQuery.textScalerOf(context).scale(1) > 1.3;
       return Scaffold(
-        floatingActionButton: ChatLauncher(controller: _chat),
+        floatingActionButton: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            AnimatedScale(
+              scale: _showScrollTop ? 1.0 : 0.0,
+              duration: AppMotion.duration(context, 200),
+              curve: Curves.easeOutBack,
+              child: AnimatedOpacity(
+                opacity: _showScrollTop ? 1.0 : 0.0,
+                duration: AppMotion.duration(context, 180),
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: FloatingActionButton.small(
+                    heroTag: 'student-scroll-top',
+                    tooltip: 'Kembali ke atas',
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppTheme.blue,
+                    shape: const RoundedRectangleBorder(
+                      side: BorderSide(color: AppTheme.ink, width: 3),
+                    ),
+                    onPressed: _showScrollTop ? () => _navigate(0) : null,
+                    child: const Icon(Icons.arrow_upward),
+                  ),
+                ),
+              ),
+            ),
+            ChatLauncher(controller: _chat),
+          ],
+        ),
         // Bagian paling atas berisi identitas aplikasi dan tombol navigasi.
         appBar: AppBar(
           backgroundColor: AppTheme.red,
@@ -571,6 +612,126 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
+  int get _leaveCount {
+    try {
+      return _leaves.inbox.length;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  String _greeting(StudentProfile profile) {
+    final hour = _now.hour;
+    final salutation = hour < 11
+        ? 'Selamat pagi'
+        : hour < 15
+        ? 'Selamat siang'
+        : hour < 18
+        ? 'Selamat sore'
+        : 'Selamat malam';
+    return profile.name == null
+        ? 'Ruang akademikmu, dalam satu beranda.'
+        : '$salutation, ${profile.name}!';
+  }
+
+  Widget _studentQuickBar() {
+    final todayCount = todayClasses(_data.classes, _now).length;
+    final leaveCount = _leaveCount;
+    final billCount = _data.outstandingBillCount ?? 0;
+    if (todayCount == 0 && leaveCount == 0 && billCount == 0) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: PixelPanel(
+        color: const Color(0xFFFFFBF2),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'RINGKASAN HARI INI · Ketuk untuk akses cepat',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.muted,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (todayCount > 0)
+                  _summaryPill(
+                    '$todayCount Kuliah Hari Ini',
+                    Icons.calendar_month_outlined,
+                    AppTheme.blue,
+                    _allSchedules,
+                  ),
+                if (leaveCount > 0)
+                  _summaryPill(
+                    '$leaveCount Pengajuan Izin Online',
+                    Icons.description_outlined,
+                    const Color(0xFF198754),
+                    _openLeave,
+                  ),
+                if (billCount > 0)
+                  _summaryPill(
+                    '$billCount Tagihan Aktif',
+                    Icons.receipt_long_outlined,
+                    AppTheme.red,
+                    () => _unavailable('Tagihan'),
+                  ),
+                _summaryPill(
+                  'Tanya Smart Chatbot',
+                  Icons.smart_toy_outlined,
+                  const Color(0xFF873DD1),
+                  () => openSmartChat(context, _chat),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _summaryPill(
+    String label,
+    IconData icon,
+    Color color,
+    VoidCallback onTap,
+  ) => Material(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: color, width: 1.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
   // Susun isi utama berdasarkan keadaan memuat, gagal, atau berhasil mendapatkan data.
   Widget _content() {
     // Pilih profil repository bila tersedia; jika tidak, tetap tampilkan NIM dari login.
@@ -580,10 +741,23 @@ class _DashboardPageState extends State<DashboardPage> {
       children: [
         Text('SELAMAT DATANG', style: AppTheme.pixel(9, color: AppTheme.blue)),
         const SizedBox(height: 8),
-        const Text(
-          'Ruang akademikmu, dalam satu beranda.',
-          style: TextStyle(fontSize: 11, color: AppTheme.muted),
+        Text(
+          _greeting(profile),
+          style: TextStyle(
+            fontSize: profile.name == null ? 11 : 14,
+            fontWeight: profile.name == null
+                ? FontWeight.normal
+                : FontWeight.bold,
+            color: profile.name == null ? AppTheme.muted : AppTheme.ink,
+          ),
         ),
+        if (profile.name != null) ...[
+          const SizedBox(height: 4),
+          const Text(
+            'Ruang akademikmu, dalam satu beranda.',
+            style: TextStyle(fontSize: 11, color: AppTheme.muted),
+          ),
+        ],
         const SizedBox(height: 20),
         // Tampilkan penanda tunggu supaya pengguna tahu pemuatan belum selesai.
         if (_loading) ...[
@@ -630,8 +804,9 @@ class _DashboardPageState extends State<DashboardPage> {
           const SizedBox(height: 20),
         ],
         if (!_loading && _error == null) ...[
-          _agendaBanner(),
-          const SizedBox(height: 20),
+          Entrance(child: _agendaBanner()),
+          const SizedBox(height: 14),
+          Entrance(delay: 40, child: _studentQuickBar()),
         ],
         Entrance(
           child: ProfilePanel(key: _profileKey, student: profile),
@@ -705,53 +880,96 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   // Susun tombol akses cepat dalam jumlah kolom yang mengikuti lebar dan ukuran tulisan.
-  Widget _quickGrid() => LayoutBuilder(
-    builder: (context, bounds) {
-      final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
-      final columns = scale >= 1.8 && bounds.maxWidth < 430
-          ? 1
-          : ResponsiveLayout.quickColumns(bounds.maxWidth / scale);
-      // Kurangi ruang antar kolom, lalu bagi sisa lebar secara merata.
-      final width = (bounds.maxWidth - (columns - 1) * 12) / columns;
-      return Wrap(
-        spacing: 12,
-        runSpacing: 12,
-        children: [
-          for (final entry in _quickEntries)
-            SizedBox(
-              width: width,
-              child: PixelTapSurface(
-                label: entry.label,
-                onTap: () => _quickAction(entry.label),
-                borderColor: AppTheme.ink,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 16,
-                ),
-                child: Column(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      color: entry.color.withValues(alpha: .1),
-                      child: Icon(entry.icon, color: entry.color, size: 26),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      entry.label,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        fontWeight: FontWeight.bold,
+  Widget _quickGrid() => ListenableBuilder(
+    listenable: _leaves,
+    builder: (context, _) => LayoutBuilder(
+      builder: (context, bounds) {
+        final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 2.0);
+        final columns = scale >= 1.8 && bounds.maxWidth < 430
+            ? 1
+            : ResponsiveLayout.quickColumns(bounds.maxWidth / scale);
+        // Kurangi ruang antar kolom, lalu bagi sisa lebar secara merata.
+        final width = (bounds.maxWidth - (columns - 1) * 12) / columns;
+        return Wrap(
+          spacing: 12,
+          runSpacing: 12,
+          children: [
+            for (final entry in _quickEntries)
+              SizedBox(
+                width: width,
+                child: PixelTapSurface(
+                  label: entry.label,
+                  onTap: () => _quickAction(entry.label),
+                  borderColor: AppTheme.ink,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 16,
+                  ),
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      Center(
+                        child: Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              color: entry.color.withValues(alpha: .1),
+                              child: Icon(
+                                entry.icon,
+                                color: entry.color,
+                                size: 26,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              entry.label,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      if (_badgeFor(entry.label) > 0)
+                        Positioned(
+                          top: -6,
+                          right: 0,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: entry.color,
+                              border: Border.all(color: AppTheme.ink, width: 2),
+                            ),
+                            child: Text(
+                              '${_badgeFor(entry.label)}',
+                              style: const TextStyle(
+                                fontSize: 9,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-        ],
-      );
-    },
+          ],
+        );
+      },
+    ),
   );
+
+  int _badgeFor(String label) => switch (label) {
+    'Izin Online' => _leaveCount,
+    'Tagihan' => _data.outstandingBillCount ?? 0,
+    _ => 0,
+  };
 
   // Siapkan isi panel satu kali, lalu pilih susunan desktop, tablet, atau satu kolom.
   Widget _responsivePanels() => LayoutBuilder(

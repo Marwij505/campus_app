@@ -32,6 +32,9 @@ class ChatController extends ChangeNotifier {
     ('Bimbingan & Sidang TA', 'apa itu sidang'),
   ];
 
+  static const _defaultWelcome =
+      'Halo! Saya Asisten Khusus SIAKAD FASILKOM. Silakan pilih topik cepat di bawah atau ketik pertanyaan seputar jadwal, KRS, nilai, Izin Online, Perwalian PA, atau Bimbingan TA. Saya hanya memakai data SIAKAD dan tidak mengambil info dari luar.';
+
   bool get hasContext =>
       knowledgeProvider != null || siakadContextProvider != null;
 
@@ -40,12 +43,22 @@ class ChatController extends ChangeNotifier {
 
   String? get greetingName => knowledgeProvider?.call().greetingName;
 
+  bool get isLecturer => knowledgeProvider?.call().isLecturer ?? false;
+
+  bool get isThesisAdvisor =>
+      knowledgeProvider?.call().isThesisAdvisor ?? false;
+
+  bool get isPaFocusOnly => knowledgeProvider?.call().paFocusOnly ?? false;
+
+  List<RoleHelpItem> get roleHelpItems =>
+      knowledgeProvider?.call().helpItems ?? const [];
+
   List<(String, String)> get quickPrompts =>
       knowledgeProvider?.call().quickPrompts ?? _defaultQuickPrompts;
 
   final messages = <ChatMessage>[
     const ChatMessage(
-      'Halo! Saya Asisten Khusus SIAKAD FASILKOM. Silakan pilih topik cepat di bawah atau ketik pertanyaan seputar jadwal, KRS, nilai, Izin Online, Perwalian PA, atau Bimbingan TA. Saya hanya memakai data SIAKAD dan tidak mengambil info dari luar.',
+      _defaultWelcome,
       label: 'Asisten SIAKAD · fokus internal',
     ),
   ];
@@ -67,8 +80,19 @@ class ChatController extends ChangeNotifier {
 
   /// Muat riwayat percakapan terakhir milik akun dari penyimpanan lokal.
   Future<void> loadHistory() async {
-    if (_disposed || _historyLoaded || storageKey == null) return;
+    if (_disposed || _historyLoaded) return;
     _historyLoaded = true;
+    final customWelcome = knowledgeProvider?.call().welcomeMessage;
+    if (customWelcome != null &&
+        messages.length == 1 &&
+        messages.first.text == _defaultWelcome) {
+      messages[0] = ChatMessage(
+        customWelcome,
+        label: 'Asisten SIAKAD · $activeRoleLabel',
+      );
+      notifyListeners();
+    }
+    if (storageKey == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
       final raw = prefs.getString('siakad_chat_$storageKey');
@@ -201,7 +225,12 @@ class ChatController extends ChangeNotifier {
       text,
       previous: _plan,
       hasSiakadContext: hasContext,
+      paFocusOnly: isPaFocusOnly,
     );
+    if (plan.kind == RequestKind.outOfScope &&
+        (knowledgeProvider?.call().matchesKnownEntity(text) ?? false)) {
+      plan = const RequestPlan(RequestKind.study);
+    }
     if (plan.followUp && _aiHistory.isEmpty) {
       plan = const RequestPlan(
         RequestKind.clarify,
@@ -224,6 +253,25 @@ class ChatController extends ChangeNotifier {
       notifyListeners();
       _saveHistory();
       return;
+    }
+    // Pertanyaan data terstruktur dijawab instan & 100% sinkron dari data SIAKAD/Supabase
+    // meskipun mode AI Lokal aktif, agar tidak lambat dan tidak tertukar/halusinasi.
+    if (plan.kind == RequestKind.study &&
+        plan.text == null &&
+        !plan.followUp &&
+        knowledgeProvider != null) {
+      final exact = knowledgeProvider!().exactDataAnswer(text);
+      if (exact != null) {
+        final answer = ChatMessage(
+          exact,
+          label: 'Info SIAKAD · data akun aktif',
+        );
+        messages.add(answer);
+        _aiHistory.addAll([ChatMessage(text, isUser: true), answer]);
+        notifyListeners();
+        _saveHistory();
+        return;
+      }
     }
     if (!plan.usesAi || mode == ChatMode.guided) {
       final guidedText =
@@ -322,12 +370,15 @@ class ChatController extends ChangeNotifier {
     input = '';
     _plan = null;
     _aiHistory.clear();
+    final welcome =
+        knowledgeProvider?.call().welcomeMessage ??
+        'Percakapan baru dimulai! Silakan pilih topik cepat di bawah atau tanyakan seputar SIAKAD FASILKOM.';
     messages
       ..clear()
       ..add(
-        const ChatMessage(
-          'Percakapan baru dimulai! Silakan pilih topik cepat di bawah atau tanyakan seputar SIAKAD FASILKOM.',
-          label: 'Asisten SIAKAD · fokus internal',
+        ChatMessage(
+          welcome,
+          label: 'Asisten SIAKAD · ${hasContext ? activeRoleLabel : 'fokus internal'}',
         ),
       );
     notifyListeners();
