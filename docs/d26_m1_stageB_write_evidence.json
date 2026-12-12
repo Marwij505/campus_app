@@ -1,0 +1,19 @@
+{
+  "stage": "D26-M1-StageB-WRITE-LOCAL",
+  "time_utc": "2026-12-11T09:10:17.135728+00:00",
+  "target": "LOCAL PostgreSQL only",
+  "test_method": "direct SQL + simulated JWT claims",
+  "limitations": [
+    "not signed HTTPS API",
+    "not Cloud production",
+    "not full SRS coverage"
+  ],
+  "results": [
+    {
+      "case": "EXECUTION",
+      "status": "FAIL",
+      "evidence": "OperationalError: connection failed: connection to server at \"127.0.0.1\", port 54322 failed: Connection refused (0x0000274D/10061)\n\tIs the server running on that host and accepting TCP/IP connections?"
+    }
+  ],
+  "passed": false
+}

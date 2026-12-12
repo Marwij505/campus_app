@@ -43,7 +43,7 @@ dependencies:
   # Same native plugin 5.15.1; local Material import migration (see LOCAL_CHANGES).
   printing:
     path: third_party/printing
-  supabase_flutter: 2.18.3
+  supabase_flutter: ^2.18.4
   # Decoder tambahan untuk foto BMP, GIF, TIFF, WebP, ICO, dan format raster lain.
   image: ^4.13.1
   # Renderer QR simulator nonpembayaran; versi yang sudah ada di lockfile.

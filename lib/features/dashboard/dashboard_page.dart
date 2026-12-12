@@ -24,6 +24,7 @@ import '../leave/leave_repository.dart';
 import '../leave/permission_repository.dart';
 import '../academic/academic_repository.dart';
 import '../academic/academic_page.dart';
+import '../attendance/attendance_repository.dart';
 import 'dashboard_detail_page.dart';
 import 'dashboard_navigation.dart';
 import 'dashboard_widgets.dart';
@@ -78,6 +79,35 @@ class _DashboardPageState extends State<DashboardPage>
   final _profileKey = GlobalKey();
   final _scheduleKey = GlobalKey();
   final _academicKey = GlobalKey();
+  AttendanceJson? _attendanceSummary;
+  String? _attendancePeriod;
+  String? _attendanceReadError;
+
+  // Dashboard/Presensi/chat memakai RPC read yang sama. Bukan nilai akademik resmi.
+  Future<void> _loadAttendanceSummary(int request, AcademicSnapshot snapshot) async {
+    final repository = widget.repository;
+    if (repository is! SupabaseAcademicRepository ||
+        widget.student.role != UserRole.student || snapshot.periodId == null) {
+      return;
+    }
+    try {
+      final result = await AttendanceRepository(repository.client)
+          .read('own_summary', snapshot.periodId!);
+      if (!mounted || request != _requestId) return;
+      setState(() {
+        _attendanceSummary = result;
+        _attendancePeriod = snapshot.periodId;
+        _attendanceReadError = null;
+      });
+    } catch (_) {
+      if (!mounted || request != _requestId) return;
+      setState(() {
+        _attendanceSummary = null;
+        _attendanceReadError = 'Ringkasan presensi gagal dibaca. Coba muat ulang.';
+      });
+    }
+  }
+
   // Menyimpan tombol terakhir yang dipilih pada navigasi bawah.
   int _selectedNavigation = 0;
   // Paket data yang sedang ditampilkan; awalnya kosong sambil menunggu pemuatan.
@@ -162,6 +192,14 @@ class _DashboardPageState extends State<DashboardPage>
         }
         _loading = false;
       });
+      if (widget.repository is AcademicRepository &&
+          (widget.repository as AcademicRepository).latest != null) {
+        final snap = (widget.repository as AcademicRepository).latest!;
+        if (_attendancePeriod != snap.periodId) {
+          setState(() { _attendanceSummary = null; _attendanceReadError = null; });
+        }
+        unawaited(_loadAttendanceSummary(request, snap));
+      }
     } catch (e) {
       // Jika sumber data gagal, tampilkan kesalahan yang bisa dicoba ulang.
       // Abaikan hasil jika halaman sudah ditutup atau sudah ada permintaan yang lebih baru.
@@ -362,6 +400,11 @@ class _DashboardPageState extends State<DashboardPage>
   // Akses Cepat dan Executive Menu memakai tujuan yang sama.
   // Biodata memakai layanan profil; modul yang belum siap membuka halaman kosong.
   void _quickAction(String label) {
+    // November: Nilai masih unavailable; Desember: tab Presensi berfungsi.
+    if (label == 'Nilai & Presensi' && widget.repository is AcademicRepository) {
+      _openAcademic('Presensi');
+      return;
+    }
     if (widget.repository is AcademicRepository &&
         (academicDestinations.contains(label) || label == 'Tagihan')) {
       _openAcademic(label == 'Tagihan' ? 'Pembayaran' : label);
@@ -794,6 +837,31 @@ class _DashboardPageState extends State<DashboardPage>
           ),
         ],
       ),
+      if (widget.student.role == UserRole.student) ...[
+        const SizedBox(height: 12),
+        DashboardPanel(
+          title: 'RINGKASAN PRESENSI SIMULASI',
+          icon: Icons.fact_check_outlined,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (_attendanceReadError != null) Text(_attendanceReadError!),
+            if (_attendanceReadError == null && _attendanceSummary == null)
+              const Text('Presensi belum dimuat untuk periode ini.'),
+            if (_attendanceSummary?['data'] is Map) ...[
+              Text('Periode: ${_attendancePeriod ?? '-'}'),
+              Text('Hadir: ${(_attendanceSummary!['data'] as Map)['H'] ?? '-'} · '
+                   'Izin: ${(_attendanceSummary!['data'] as Map)['I'] ?? '-'} · '
+                   'Sakit: ${(_attendanceSummary!['data'] as Map)['S'] ?? '-'} · '
+                   'Alpa: ${(_attendanceSummary!['data'] as Map)['A'] ?? '-'}'),
+              Text('Kehadiran: ${(_attendanceSummary!['data'] as Map)['attendance_percent'] ?? 'Belum dapat dihitung'}'),
+              Text('Perlu tinjauan: ${(_attendanceSummary!['data'] as Map)['needs_review_count'] ?? '-'}'),
+              Text('Sumber server: ${academicTime(_attendanceSummary!['server_now'])}'),
+            ],
+            DashboardAction('Lihat detail presensi', () => _openAcademic('Presensi')),
+            const Text('Presensi simulasi, bukan catatan resmi universitas.',
+              style: TextStyle(fontSize: 11, color: AppTheme.muted)),
+          ]),
+        ),
+      ],
       if (s.alerts.isNotEmpty) ...[
         const SizedBox(height: 16),
         DashboardPanel(

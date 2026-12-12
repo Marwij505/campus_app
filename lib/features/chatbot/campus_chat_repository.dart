@@ -133,6 +133,153 @@ class SupabaseCampusChatRepository implements CampusChatRepository {
       data['permissions'] = rows(inbox['requests']);
     }
     final student = profile.role == UserRole.student;
+    // CP7: sumber presensi semata-mata RPC baca untuk akun yang sedang masuk.
+    // Tidak membaca roster orang lain dan tidak menyimpan hasil snapshot global.
+    if (query.topic == CampusTopic.attendance && student) {
+      final registrationRows = await read(
+        'm2_registrations',
+        filters: {'user_id': owner},
+      );
+      // Pilih semester eksplisit dulu, tahun akademik kemudian periode aktif.
+      final candidates = registrationRows
+          .where(
+            (r) =>
+                (query.semester == null || r['semester'] == query.semester) &&
+                (query.year == null ||
+                    r['period_id'].toString().startsWith('${query.year}-')),
+          )
+          .toList();
+      final periods = await read('m2_periods');
+      final byId = {for (final p in periods) p['id']: p};
+      candidates.sort((a, b) {
+        bool current(Json r) {
+          final period = byId[r['period_id']];
+          if (period == null) return false;
+          final starts = DateTime.tryParse(period['starts_at'].toString());
+          final ends = DateTime.tryParse(period['ends_at'].toString());
+          return starts != null &&
+              ends != null &&
+              !now.isBefore(starts) &&
+              now.isBefore(ends);
+        }
+
+        final active = (current(b) ? 1 : 0).compareTo(current(a) ? 1 : 0);
+        if (active != 0) return active;
+        return b['period_id'].toString().compareTo(a['period_id'].toString());
+      });
+      if (candidates.isNotEmpty) {
+        final period = candidates.first['period_id'].toString();
+        String? offering;
+        final course = RegExp(r'\b[A-Za-z]{2,4}\d{3}\b')
+            .firstMatch(query.text)
+            ?.group(0)
+            ?.toUpperCase();
+        if (course != null) {
+          final items = await read(
+            'm2_krs_items',
+            filters: {'user_id': owner, 'period_id': period},
+          );
+          final offerings = await read(
+            'm2_offerings',
+            inColumn: 'id',
+            ids: items.map((x) => x['offering_id'].toString()).toList(),
+          );
+          final matches = offerings
+              .where((o) => o['course_code'] == course)
+              .toList();
+          if (matches.length == 1) offering = matches.single['id'].toString();
+          if (matches.length > 1) data['attendance_ambiguous_course'] = course;
+          if (matches.isEmpty) data['attendance_unknown_course'] = course;
+        }
+        if (data['attendance_ambiguous_course'] == null &&
+            data['attendance_unknown_course'] == null) {
+          final summary = await rpc('d26_m1_attendance_read', {
+            'p_mode': 'own_summary',
+            'p_period': period,
+            'p_filters': {'offering_id': ?offering},
+            'p_limit': 50,
+          });
+          data['attendance'] = summary;
+          data['attendance_period'] = period;
+          data['attendance_course'] = course;
+          final intentHistory = RegExp(
+            r'\b(riwayat|histori|history|catatan|detail|rincian)\b',
+          ).hasMatch(query.text);
+          final intentDetail = RegExp(r'\b(detail|rincian|catatan pertemuan)\b')
+              .hasMatch(query.text);
+          if (intentHistory) {
+            // Own scope enforced on every RPC; no arbitrary student UUID.
+            final history = <Json>[];
+            Json? cursor;
+            // Hard bound to prevent accidentally materializing all semesters.
+            for (var page = 0; page < 10; page++) {
+              final raw = await rpc('d26_m1_attendance_read', {
+                'p_mode': 'own_history',
+                'p_period': period,
+                'p_filters': {'offering_id': ?offering},
+                'p_limit': 50,
+                'p_cursor': cursor,
+              });
+              if (raw is! Map || raw['data'] is! List) {
+                throw const ProfileException('Riwayat presensi tidak valid.');
+              }
+              history.addAll(rows(raw['data']));
+              final next = raw['next_cursor'];
+              if (next is! Map) {
+                cursor = null;
+                break;
+              }
+              cursor = Map<String, dynamic>.from(next);
+            }
+            data['attendance_history'] = history;
+            data['attendance_history_truncated'] = cursor != null;
+            if (intentDetail) {
+              // Detail wajib menunjuk satu pertemuan yang ditemukan dalam
+              // riwayat akun sendiri. Jangan mengambil UUID langsung dari chat.
+              final meeting = int.tryParse(
+                RegExp(r'\bpertemuan\s*(?:ke\s*)?(\d+)\b')
+                        .firstMatch(query.text)
+                        ?.group(1) ??
+                    '',
+              );
+              if (meeting == null) {
+                data['attendance_detail_needs_meeting'] = true;
+              } else {
+                final matches = history
+                    .where(
+                      (item) =>
+                          int.tryParse(item['meeting'].toString()) == meeting,
+                    )
+                    .toList();
+                if (matches.length == 1) {
+                  final raw = await rpc('d26_m1_attendance_read', {
+                    'p_mode': 'own_detail',
+                    'p_period': period,
+                    'p_filters': {
+                      'session_id': matches.single['session_id'],
+                      'offering_id': ?offering,
+                    },
+                    'p_limit': 50,
+                  });
+                  if (raw is! Map || raw['data'] is! List) {
+                    throw const ProfileException(
+                      'Detail presensi tidak valid.',
+                    );
+                  }
+                  data['attendance_detail'] = rows(raw['data']);
+                } else if (matches.length > 1) {
+                  data['attendance_detail_ambiguous'] = true;
+                } else {
+                  data['attendance_detail_not_found'] = true;
+                }
+              }
+            }
+          }
+        }
+      } else {
+        data['attendance_period_missing'] = true;
+      }
+    }
     if (student &&
         ![
           CampusTopic.profile,

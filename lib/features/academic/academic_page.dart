@@ -14,6 +14,8 @@ import 'academic_reference_catalog.dart';
 import 'academic_repository.dart';
 import 'academic_schedule.dart';
 import 'academic_staff_page.dart';
+import '../attendance/attendance_page.dart';
+import '../attendance/attendance_repository.dart';
 import 'krs_unload_guard.dart'
     if (dart.library.js_interop) 'krs_unload_guard_web.dart';
 
@@ -25,6 +27,7 @@ const academicDestinations = [
   'Kurikulum',
   'Ekivalensi',
   'Notifikasi',
+  'Presensi',
 ];
 
 String academicTitle(String destination) => switch (destination) {
@@ -41,6 +44,7 @@ const academicIcons = [
   Icons.menu_book_outlined,
   Icons.compare_arrows,
   Icons.notifications_outlined,
+  Icons.fact_check_outlined,
 ];
 
 String academicStatus(dynamic status) =>
@@ -518,6 +522,37 @@ class _AcademicPageState extends State<AcademicPage>
             overflow: TextOverflow.ellipsis,
           ),
           actions: [
+            // Presensi dibuka melalui RPC dengan guard server; tidak mengubah KRS.
+            if (widget.repository is SupabaseAcademicRepository)
+              IconButton(
+                tooltip: 'Presensi simulasi',
+                icon: const Icon(Icons.fact_check_outlined),
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        // Pastikan perubahan formulir telah dikonfirmasi.
+                        final confirmed = await _confirmDiscard();
+
+                        // BuildContext harus masih aktif setelah proses async.
+                        if (!confirmed || !context.mounted) {
+                          return;
+                        }
+
+                        final client =
+                            (widget.repository as SupabaseAcademicRepository)
+                                .client;
+
+                        // Membuka halaman presensi tanpa mengubah KRS.
+                        await Navigator.of(context).push<void>(
+                          MaterialPageRoute<void>(
+                            builder: (_) => AttendancePage(
+                              client: client,
+                              period: _snapshot?.periodId ?? '2026-1',
+                            ),
+                          ),
+                        );
+                      },
+              ),
             if (widget.onOpenChat != null)
               IconButton(
                 tooltip: 'Smart Chatbot',
@@ -682,6 +717,24 @@ class _AcademicPageState extends State<AcademicPage>
                   ),
                 ]
               : _curriculum(s),
+        'Presensi' => [
+          const Text(
+            'Presensi SIMULASI: data sungguhan di Supabase, bukan presensi resmi universitas.',
+          ),
+          if (widget.repository is SupabaseAcademicRepository)
+            _button(
+              'Buka presensi',
+              () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => AttendancePage(
+                    client: (widget.repository as SupabaseAcademicRepository)
+                        .client,
+                    period: s.periodId ?? '2026-1',
+                  ),
+                ),
+              ),
+            ),
+        ],
         'Ekivalensi' =>
           widget.repository is SupabaseAcademicRepository
               ? [
@@ -1508,6 +1561,35 @@ class _AcademicPageState extends State<AcademicPage>
           'Notifikasi tidak lagi tersedia untuk akun ini.',
         );
       }
+      // A07: detail presensi harus berasal dari resolver terotorisasi yang segar.
+      // F-02 dan kategori lama tetap memakai resolver akademik existing.
+      AcademicNotificationDetail? attendanceDetail;
+      if (open && current['category'] == 'attendance' &&
+          current['event_key'].toString().startsWith('d26-attendance:') &&
+          widget.repository is SupabaseAcademicRepository) {
+        final client = (widget.repository as SupabaseAcademicRepository).client;
+        final resolved = await AttendanceRepository(client)
+            .notification(current['id'].toString());
+        final records = (resolved['data'] as List? ?? const [])
+            .whereType<Map>().map((e) => Map<String,dynamic>.from(e)).toList();
+        final record = records.firstOrNull;
+        attendanceDetail = record == null
+          ? const AcademicNotificationDetail('Detail presensi simulasi',
+              'Catatan final tidak tersedia atau hak akses telah berubah.', [])
+          : AcademicNotificationDetail('Detail presensi simulasi',
+              record['effective'] == true ? 'Presensi final efektif.' :
+              record['needs_review'] == true ? 'Presensi memerlukan tinjauan.' :
+              'Presensi tidak efektif saat ini.', [
+                '${record['course_code'] ?? '-'} ${record['class_code'] ?? ''} '
+                    'pertemuan ${record['meeting'] ?? '-'}',
+                'Status akhir: ${record['status'] ?? 'Belum Dicatat'}',
+                'Alasan validitas: ${record['validity_reason'] ?? '-'}',
+                'Waktu snapshot: ${academicTime(record['starts_at'])}',
+                'Diperbarui: ${academicTime(record['updated_at'])}',
+                'Dibaca dari server: ${academicTime(resolved['server_now'])}',
+                'Data simulasi, bukan presensi resmi universitas.',
+              ]);
+      }
       await widget.repository.command('read_notification', fresh.periodId!, {
         'id': current['id'],
       });
@@ -1520,7 +1602,7 @@ class _AcademicPageState extends State<AcademicPage>
           ? _snapshot!
           : await widget.repository.snapshot(fresh.periodId);
       if (!mounted) return;
-      final detail = notificationDetail(latest, current, academicStatus);
+      final detail = attendanceDetail ?? notificationDetail(latest, current, academicStatus);
       setState(() => _busy = false); // Network work finished; do not animate a loading bar behind the dialog.
       await showDialog<void>(
         context: context,

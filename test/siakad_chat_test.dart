@@ -450,12 +450,30 @@ void main() {
   test(
     '7: missing official grades and attendance are never zero or fabricated',
     () {
-      for (final input in ['ipk saya', 'presensi saya']) {
+      final cases = <String, String>{
+        'ipk saya':
+            'Data KHS, nilai mata kuliah, IPK, dan IPS resmi belum tersedia',
+        'presensi saya':
+            'Belum ada catatan presensi simulasi yang dapat dibaca.',
+      };
+
+      for (final entry in cases.entries) {
+        final query = CampusAnswers.query(entry.key);
+
+        expect(query, isNotNull);
+
         final answer = CampusAnswers.reply(
-          CampusAnswers.query(input)!,
+          query!,
           CampusData(student, instant, {}),
         );
-        expect(answer, contains('belum tersedia'));
+
+        expect(
+          answer,
+          contains(entry.value),
+          reason: 'Respons untuk "${entry.key}" tidak sesuai.',
+        );
+
+        // Pastikan sistem tidak mengarang angka akademik.
         expect(answer, isNot(contains('100%')));
         expect(answer, isNot(contains('IPK: 0')));
       }

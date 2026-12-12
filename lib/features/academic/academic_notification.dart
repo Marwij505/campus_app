@@ -6,6 +6,7 @@ String notificationCategory(dynamic category) =>
       'registration': 'Registrasi semester',
       'krs': 'KRS',
       'schedule': 'Jadwal kuliah dan ujian',
+      'attendance': 'Presensi simulasi',
     }[category] ??
     'Informasi akademik';
 
@@ -172,6 +173,16 @@ AcademicNotificationDetail notificationDetail(
           : ['submitted', 'revision'].contains(s.krs['status'])
           ? NotificationPresentation.active
           : NotificationPresentation.information,
+    );
+  }
+  if (n['category'] == 'attendance' && kind == 'd26-attendance') {
+    // Jangan percaya target URL atau payload notifikasi untuk membuka data akun lain.
+    // Detail presensi aktual dibuka lewat halaman presensi -> RPC own read.
+    return const AcademicNotificationDetail(
+      'Pembaruan presensi simulasi',
+      'Presensi diperbarui. Buka halaman Presensi lalu muat ulang untuk status terbaru.',
+      ['Data ini hanya simulasi pembelajaran, bukan presensi resmi universitas.'],
+      presentation: NotificationPresentation.information,
     );
   }
   if (kind == 'schedule-published') {

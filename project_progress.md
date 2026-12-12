@@ -1,8 +1,9 @@
 # Project Progress — Campus App / SIAKAD FASILKOM Esa Unggul
 
 **Tanggal audit awal:** 1 November 2026, zona waktu Asia/Jakarta.  
-**Pembaruan terakhir:** 28 November 2026 — penutupan koreksi SRS F-01–F-06 setelah audit ulang dan pemeriksaan sanitasi Git sesuai cakupan bukti yang tersedia. **Implementasi Planning 1–7 dan koreksi F-01–F-06: CLOSED sesuai scope; F-07 / Planning 8: PENDING. M2 keseluruhan BELUM diterima end-to-end.** Lihat [Bagian R](#r-checkpoint-final-koreksi-srs-m2--28-november-2026) sebagai status operasional terbaru; Bagian Q menyimpan checkpoint 27 November.  
-**Verifikasi fungsional terakhir:** screenshot terminal pengguna 28 November 2026 menunjukkan `flutter analyze` **No issues found** dan 48 tes terarah **PASS**: notifikasi F-02 **14**, akademik **11**, countdown pembayaran + KRS **23**. Audit SRS final memeriksa source/snapshot dan mencatat **GO Planning 8**, bukan full regression, build, tes Chrome/Android langsung, atau penerimaan akhir. Bukti 27 November (3 tes UI foundation dan 1 tes PDF) tetap tercatat sebagai checkpoint historis di Bagian Q.  
+**Pembaruan terakhir:** **11 Desember 2026 (WIB), pasca Stage 4 D26-M1.** Berdasarkan screenshot dan hasil pemeriksaan Cloud terbaru: `flutter analyze` **PASS (0 issues)**; regresi terarah **11/11 PASS**; suite Flutter terbaru **418/418 PASS**; Android debug, Android release, dan web release **3/3 PASS**; migrasi `20261211153000_d26_m1_attendance_paged_scope_forward_fix.sql` **sudah diterapkan**, dengan **27 versi migrasi** tersinkron antara lokal dan remote. Pemeriksaan baca-saja database terbaru menunjukkan **0 sesi/0 catatan/0 audit presensi** serta keberadaan fungsi baca dan command privat. Bukti STEP 3C **18/18 otorisasi PASS** dan STEP 3D **SQL transaksi rollback 0/0/0** tetap berlaku sebagai checkpoint sebelumnya. **Status: siap untuk audit ulang SRS, belum ACCEPTED; pengujian manual aplikasi dikecualikan pada fase ini, race dua koneksi belum terbukti.** Lihat [Bagian W](#w-checkpoint-final-stage-4-d26-m1-11-desember-2026). Bagian V, U dan T adalah kronologi lebih awal pada tanggal yang sama atau sebelumnya.  
+**Pembaruan M2 November (historis):** 28 November 2026 — koreksi SRS F-01–F-06 CLOSED dan implementasi Planning 1–7 CLOSED sesuai scope, sedangkan F-07 / Planning 8 tetap PENDING; M2 belum diterima end-to-end. Lihat [Bagian R](#r-checkpoint-final-koreksi-srs-m2--28-november-2026) dan [Bagian Q](#q-penutupan-implementasi-m2-november-2026--planning-1-7).  
+**Verifikasi M2 November (historis):** screenshot 28 November 2026 menunjukkan `flutter analyze` **No issues found** dan 48 tes terarah PASS (F-02: 14, akademik: 11, countdown pembayaran/KRS: 23). Ini bukan pengujian CP8 Desember; hasil SDK/build yang lebih baru ada di Bagian T.  
 **Repository lokal:** `C:/Users/Marcell/Repositories/campus_app`.  
 **Branch aktif:** `marcell-works`.  
 **Git HEAD dasar pengerjaan OTP:** `d2e584f61975f793c56da3903d60b7562ca453ce`.
@@ -10,6 +11,10 @@
 **Jenis dokumen:** audit kondisi aktual, keputusan pengembangan, dan serah terima.
 
 ## Ringkasan eksekutif
+
+> **STATUS OPERASIONAL TERBARU, 11 DESEMBER 2026, PASCA STAGE 4.** Pada source yang diuji, `flutter analyze` **0 issues**, tes regresi terarah **11/11 PASS**, suite penuh **418/418 PASS**, dan **3/3 build Android debug, Android release, web release PASS**. Migrasi paginasi/scope final tanggal 11 Desember diterapkan pada Supabase Cloud; **27/27 versi migrasi lokal dan remote cocok**. Pemeriksaan baca-saja Cloud terakhir: **0 sesi/0 catatan/0 audit presensi**; fungsi internal baca dan command ditemukan. Bukti historis terbaru STEP 3C **18/18 akses lintas peran PASS** dan STEP 3D **rollback SQL strict 0/0/0** tetap terdokumentasi. **Batas:** race dua koneksi belum terverifikasi; manual end-to-end ditunda sesuai keputusan pemilik; audit ulang 22 FR, 9 NFR, 31 AC, 14 BR dan temuan A01-A11 belum ditutup. **Implementasi pada cakupan Stage 4: teknis siap re-audit; status penerimaan milestone: PENDING, bukan ACCEPTED.** [Checkpoint final Stage 4](#w-checkpoint-final-stage-4-d26-m1-11-desember-2026). Bagian V/T adalah snapshot historis.
+
+> **CHECKPOINT HISTORIS D26-M1-CP1 — CLOSED — CONTRACT FROZEN (9 DESEMBER 2026).** Pada tanggal penutupan CP1, kontrak presensi v1 dan audit dokumentasi selesai sesuai kebijakan final pemilik. Enam SELECT Supabase berhasil; keamanan runtime, sumber Rev5/ZIP yang tidak tersedia, Strix dan kredensial historis tetap memiliki pengecualian. [Hasil final](docs/d26_m1_verification.md#8-closure-final--9-desember-2026) dan [handover CP2](docs/d26_m1_cp1_handover.md). **Pernyataan "CP2–CP8 belum dimulai" hanya menggambarkan kondisi 9 Desember, bukan status setelah pengujian 10 Desember.** Status November di bawah tetap historis.
 
 > **STATUS TERBARU — 28 NOVEMBER 2026 (PASCA AUDIT SRS).** Planning 1–7 telah selesai **pada tahap implementasi sesuai scope**, dan koreksi **F-01, F-02, F-03, F-04, F-05, F-06 CLOSED** sesuai bukti audit/penutupan sanitasi. **F-07 / Planning 8 adalah satu-satunya tahap penerimaan yang tersisa**: regresi penuh, build, uji langsung web dan Android, login lintas peran, keamanan runtime, PDF/kalender, dan bukti hasil. **M2 secara keseluruhan belum 100% accepted atau end-to-end PASS.** Status rinci dan batas pembuktian di [Bagian R](#r-checkpoint-final-koreksi-srs-m2--28-november-2026); Bagian Q dan uraian lama merupakan catatan historis.
 
@@ -96,6 +101,12 @@ Nama teknis proyek diseragamkan menjadi `campus_app`, termasuk konfigurasi platf
 - [O. Project Handover — New Codex Account](#o-project-handover--new-codex-account)
 - [P. Prosedur Manajemen Token — GPT-6 Astra High](#p-prosedur-manajemen-token--gpt-6-astra-high)
 - [Q. Penutupan Implementasi M2 November 2026 — Planning 1–7](#q-penutupan-implementasi-m2-november-2026--planning-1-7)
+- [U. Koreksi SRS Tahap 1, 11 Desember 2026](#u-d26-m1-tahap-1-koreksi-srs-a01a02a05a10-11-desember-2026)
+- [R. Checkpoint final koreksi SRS M2 — 28 November 2026](#r-checkpoint-final-koreksi-srs-m2--28-november-2026)
+- [S. D26-M1-CP1 — Baseline Audit & Contract Freeze](#s-d26-m1-cp1--baseline-audit--contract-freeze)
+- [T. D26-M1 — Pembaruan CP8 per 10 Desember 2026](#t-d26-m1--pembaruan-cp8-per-10-desember-2026)
+- [V. Checkpoint D26-M1 11 Desember 2026](#v-checkpoint-d26-m1-11-desember-2026)
+- [W. Checkpoint Final Stage 4 D26-M1 11 Desember 2026](#w-checkpoint-final-stage-4-d26-m1-11-desember-2026)
 
 ## A. Project Overview
 
@@ -971,6 +982,12 @@ Roadmap berikut adalah rencana dari kondisi audit, bukan instruksi otomatis meng
 
 ## N. Priority Tasks & Next Development Steps
 
+**Prioritas AKTIF per 11 Desember 2026, pasca Stage 4:** gunakan bukti paling baru: `flutter analyze` **0 issues**; targeted regression **11/11 PASS**; seluruh suite Flutter **418/418 PASS**; **3/3 build PASS**; **27/27 migrasi sinkron** dan fungsi Cloud presensi tersedia; otorisasi STEP 3C **18/18 PASS**; transaksi STEP 3D rollback **0/0/0**. **Langkah utama berikutnya adalah AUDIT ULANG SRS D26-M1**, termasuk 22 FR, 9 NFR, 31 AC, 14 BR, serta penutupan A01-A11 berbasis bukti per item. Race dua koneksi dan `monitor_detail` positif dengan sesi final belum boleh ditandai PASS tanpa pengujian. Uji manual aplikasi tetap DEFERRED dan tidak diklaim lulus. Jangan mengulang seluruh Flutter suite/build tanpa perubahan relevan atau perintah auditor. Tinjau `USERS.md`, status Git, perubahan file dan kredensial sebelum commit/push; **pembaruan dokumentasi ini sendiri tidak melakukan mutasi Cloud atau operasi Git**. Baca [Bagian W](#w-checkpoint-final-stage-4-d26-m1-11-desember-2026).
+
+**Prioritas historis per 10 Desember 2026 (tidak berlaku sebagai status terbaru):** STEP 8E sudah PASS 5/5. Jangan mengulang analyzer, suite 401 tes atau tiga build tanpa perubahan source yang relevan. **Dokumentasikan STEP 8D sebagai PENDING**, karena monitoring BAP positif masih memerlukan target sah dan pembuktian cakupan; temuan HTTP 400 saat parameter kurang lengkap **bukan bukti bug backend**. Lakukan satu rekonsiliasi akhir bukti teknis CP8 dan SRS dengan dokumen `docs/d26_m1_*` sebelum memutuskan penutupan implementasi. Periksa `USERS.md` dan perubahan Git sebelum distribusi. **Tidak ada izin otomatis commit/push/deploy, perubahan database, atau pengubahan data Dante.** Lihat [Bagian T](#t-d26-m1--pembaruan-cp8-per-10-desember-2026).
+
+**Prioritas setelah closure CP1, 9 Desember 2026 (historis):** D26-M1-CP1 CLOSED — CONTRACT FROZEN. Handover siap untuk chat terpisah; CP2 memerlukan instruksi baru. HEAD baseline `934a96d2c62689f0b552ac42fec3281cb0dd092d`; V04 enam SELECT metadata/agregat PASS. Before-apply gate tetap mencakup baseline segar, review body/GRANT, fingerprint data protected dan otorisasi migrasi. F-07/Planning 8 November tetap PENDING. Risiko kredensial histori wajib ditangani sebelum distribusi; aturan ignore lokal sudah dipulihkan.
+
 **Prioritas AKTIF setelah implementasi M2 27 November:** **Planning 8 — full testing manual/akhir** sesuai matriks pada Bagian Q; catatan prioritas 15–24 November di bawah dipertahankan sebagai sejarah keputusan dan bukan daftar pekerjaan implementasi yang harus diulang.
 
 
@@ -1455,4 +1472,321 @@ Jangan menandai M2-01–M2-32 **PASS end-to-end** berdasarkan code review atau 4
 **Urutan pekerjaan berikutnya:** lakukan pengujian penuh dari baseline terbaru → catat temuan dan retest → kumpulkan bukti penerimaan web + Android dan keamanan antarperan → audit hasil Planning 8 → **baru** ubah status keseluruhan M2 menjadi ACCEPTED jika setiap kriteria yang relevan telah lulus atau mempunyai pengecualian yang disepakati dan didokumentasikan. Tidak perlu mengulang F-01–F-06 tanpa bukti regresi baru.
 
 **Keterangan versi:** M1 tetap **ACCEPTED WITH TEST EXCEPTIONS** untuk AT-006/008/044/057 sesuai audit sebelumnya. Status M1 tidak otomatis berubah oleh penutupan koreksi M2 ini.
+
+## S. D26-M1-CP1 — Baseline Audit & Contract Freeze
+
+> **Catatan pembaca (10 Desember):** Bagian S merupakan snapshot penutupan CP1 pada 9 Desember. Kalimat bahwa CP2–CP8 belum dimulai adalah riwayat pada tanggal tersebut. Untuk status CP8 terbaru, prioritaskan Bagian T.
+
+**Tanggal baseline:** 5 Desember; **penutupan:** 9 Desember 2026 WIB. **Status: CP1 CLOSED — CONTRACT FROZEN (v1)** pada scope dokumentasi/kontrak dengan pengecualian teknis sesuai instruksi final pemilik. M1 Desember belum IMPLEMENTATION COMPLETE; CP2–CP8 belum dimulai. Pemeriksaan terminal/SQL read-only dan perbaikan .gitignore/dokumentasi diotorisasi; tidak ada perubahan fitur atau Cloud.
+
+- **Baseline/delta:** branch `marcell-works`, HEAD `934a96d2c62689f0b552ac42fec3281cb0dd092d` (1 Desember). Tujuh hash source pada roadmap cocok dengan lokal; perbandingan seluruh ZIP 29 November belum tersedia. AGP kini 9.1.1, Kotlin 2.4.0, wrapper Gradle 9.3.1. Dua perubahan awal pengguna pada cache/lockfile printing dipertahankan.
+- **Audit/kontrak:** 22 FR, 9 NFR, 31 AC, 14 BR dan DEC-01–16 dibekukan; isi 45 baris BR/FR/NFR, 31 RTM dan 27 rancangan tes identik roadmap. Source/schema/RPC/integrasi telah ditinjau. Tidak ada implementasi atau test attendance dibuat; AC fitur tetap NOT EXECUTED.
+- **Cloud baca-saja:** target `campus-app / taqmosufhapstehgeonz`; 23 nama/versi migrasi cocok lokal. Snapshot 17:59:55 WIB: 10 Auth/profiles, satu mahasiswa, dua registrasi, approved KRS 7 MK/19 SKS, tujuh pengampu, satu PA dan satu monitor aktif; satu invoice/alokasi Rp17.500.000; nol izin, ekivalensi dan demo_now override. Tabel attendance/presensi tidak ditemukan pada pencarian nama. RLS/GRANT target ditinjau sebagai metadata, bukan tes caller/IDOR.
+- **Risiko/batas closure:** /USERS.md dipulihkan pada .gitignore sesuai otorisasi final; file lokal dipertahankan dan staged removal pengguna tidak diubah. HEAD/history masih memuat kredensial; paparan/rotasi sesuai kebutuhan dan sanitasi paket wajib sebelum distribusi. Strix tidak menghasilkan review; Rev5 mandiri/ZIP penuh tidak tersedia; basis terbatas Rev4+matriks final+source dicatat. Runtime/JWT caller/race/build dan fixture terisolasi tetap gate CP2/CP3/CP8.
+- **Bukti dan dokumen:** [SRS](docs/d26_m1_srs.md), [audit/keputusan/manifest](docs/d26_m1_decisions.md), [schema dan RPC](docs/d26_m1_schema_rpc.md), [verifikasi/RTM/handover](docs/d26_m1_verification.md). Read-only Git/hash/source dan metadata Supabase tersedia; analyzer, tests, builds dan probes tidak dijalankan agen.
+- **Next action:** pekerjaan CP1 dihentikan setelah [handover final](docs/d26_m1_cp1_handover.md). CP2 dikerjakan pada chat baru dengan scope/otorisasi terpisah; belum membuat migrasi. November M1 exceptions, M2 Planning 1–7/F-01–F-06 historis dan F-07/Planning 8 PENDING tetap dipertahankan.
+
+**Hasil final CP1 — 9 Desember 2026:** V01 PASS menggunakan bukti baseline sah + HEAD/source delta closure; V02/V03/V05 PASS pada lingkup spesifikasi/kontrak/rencana; V04 enam SELECT Cloud PASS pada 21:42 WIB (ledger23, KRS7/19, assignment/RLS/fungsi sesuai); V06 PASS dengan batas sumber; V07 PASS cakupan/review artefak; V08 PASS proteksi Git lokal dengan keamanan historis/Strix DEFERRED. E01–E12 dan bukti otomatis dicatat di verifikasi §8. Tidak ada blocker pembekuan kontrak; tidak mengklaim seluruh AC/runtime/security PASS. Tidak menjalankan test aplikasi/build/active scan atau mengubah Cloud, commit/push/deploy. Handover berisi gate wajib implementasi dan distribusi.
+
+
+## T. D26-M1 — Pembaruan CP8 per 10 Desember 2026
+
+> **Snapshot historis 10 Desember 2026:** bagian ini sengaja dipertahankan apa adanya sebagai kronologi kendala sebelum Tahap 1/2 dan STEP 3C/3D. Status terbaru ada di [Bagian V](#v-checkpoint-d26-m1-11-desember-2026), termasuk pengujian positif BAP yang kemudian berhasil.
+
+### T.1 Identitas dan batas pembaruan
+
+- **Milestone:** D26-M1, *Presensi Perkuliahan Terintegrasi dan Monitoring Akademik Berbasis Kelas* (simulasi akademik, **bukan** sistem presensi resmi universitas).
+- **Periode pengujian:** `2026-1`; proyek Supabase yang tampak digunakan dalam rangkaian uji: `campus-app` / `taqmosufhapstehgeonz`.
+- **Sumber bukti baru:** screenshot terminal PowerShell/VS Code dan Supabase SQL Editor yang dibagikan pemilik pada **10 Desember 2026**. Pengeditan laporan ini **tidak** menjalankan ulang perintah, melakukan login, membaca Cloud secara langsung, atau mengubah repository/server.
+- **Dokumen acuan:** `docs/d26_m1_srs.md`, `docs/d26_m1_decisions.md`, `docs/d26_m1_schema_rpc.md`, `docs/d26_m1_verification.md`, roadmap M1 Desember 2026 dan checkpoint CP1 pada Bagian S. Kontrak dibekukan CP1: **22 Functional Requirements (FR), 9 Non-Functional Requirements (NFR), 31 Acceptance Criteria (AC), 14 Business Rules (BR), dan 27 rancangan tes teknis**. **Kecocokan seluruh implementasi terhadap 31 AC belum diaudit kembali dari file source terbaru dalam pembaruan dokumen ini.**
+- **Prinsip status:** `implementation_status` (kelengkapan kode, Cloud, build, tes teknis) **terpisah** dari `validation_status` (uji manual perangkat, end-to-end pengguna dan final acceptance). Bukti negatif atau build berhasil tidak otomatis menutup semua persyaratan.
+
+### T.2 Hasil checkpoint CP8 berdasarkan bukti yang benar-benar terlihat
+
+| Pemeriksaan | Hasil per 10 Desember | Bukti dan batas kesimpulan |
+|---|---|---|
+| **STEP 8A–8B** | **PASS dilaporkan dalam riwayat percakapan** | Hasil rinci/log perintah belum dilampirkan pada pembaruan file ini; jangan menganggap keduanya membuktikan semua aspek CP8. |
+| **STEP 8C — otorisasi negatif BAP** | **PASS sesuai screenshot terminal** | Akun BAP berhasil login dan role benar; `ACCESS DENIED [own_summary]: PASS` serta `ACCESS DENIED [instructor_worklist]: PASS`; mode simulasi `True`, periode `2026-1`. Ini membuktikan **dua penolakan spesifik**, bukan seluruh matriks izin. |
+| **STEP 8D — monitoring BAP positif** | **PENDING — belum PASS** | `monitor_summary` dan `monitor_detail` mengembalikan HTTP **400 / SQLSTATE 22023** ketika `p_filters` kosong, kemudian kembali 400 saat diberi target tidak memadai. Belum ada respons monitoring positif dengan data sesuai scope. |
+| **STEP 8D.1 — inspeksi kontrak source** | **INSPECTION PASS** | SQL lokal `supabase/migrations/20261209221500_d26_m1_attendance.sql` baris 176–200 menunjukkan mode dan filter yang diperbolehkan; Flutter `lib/features/attendance/attendance_page.dart` memiliki isian UUID mahasiswa dan ID kelas/offering. Inspeksi saja, tidak menguji Cloud secara positif. |
+| **STEP 8D.2 — pencarian kelas** | **SELECT PASS** | SQL `SELECT ... FROM public.m2_offerings WHERE period_id='2026-1'` mengembalikan **24 baris**; beberapa `offering_id` sah terlihat, misalnya `2026-1-regular-CSF101`. Keberadaan kelas pada database **tidak dengan sendirinya membuktikan** penugasan BAP atas kelas tersebut. |
+| **STEP 8E — Flutter technical verification** | **PASS 5/5** | `flutter analyze`, `flutter test`, `flutter build apk --debug`, `flutter build apk --release`, `flutter build web --release` berhasil pada mesin lokal, menurut screenshot terminal. Detail di T.4. |
+| **CP8 sebagai keseluruhan** | **OPEN / NOT YET CLOSED** | Build/repository dan sebagian probe akses sudah ada, tetapi audit akhir cakupan FR/NFR/AC, pengujian akses positif BAP dan bukti teknis lain belum lengkap pada bukti yang tersedia. Tidak boleh diberi label 100%. |
+
+### T.3 Diagnosis BAP — penjelasan singkat tanpa klaim kerusakan server
+
+1. **Kredensial dan autentikasi bukan sumber kegagalan yang teramati.** Terminal menunjukkan `BAP LOGIN: PASS`, `AUTH SESSION: PASS`, `BAP ROLE: PASS`, `SIMULATION: PASS`.
+2. **Permintaan pertama mengirim filter kosong (`p_filters = {}`).** Kontrak SQL menolak permintaan advisor/monitor tanpa `offering_id`, `session_id`, atau `student_id`, dengan pesan *"Pilih kelas atau mahasiswa yang ditugaskan"*. Ini penolakan validasi parameter, bukan bukti outage atau kerusakan backend.
+3. **Percobaan berikutnya memasukkan `CSF101` (kode mata kuliah), bukan `offering_id` penuh.** Server menjawab `monitor_summary`: *"Mahasiswa wajib dipilih"*, dan `monitor_detail`: *"Session wajib dipilih"*. Artinya, masing-masing mode mempunyai persyaratan target tambahan yang harus dipenuhi. Jangan mengarang UUID mahasiswa/sesi atau mencoba target global yang tidak berhak.
+4. **Tindakan selanjutnya:** hanya jika hendak menutup STEP 8D, gunakan filter sah dari kontrak aktual (`student_id` untuk ringkasan sesuai jalur yang dipilih, `session_id` untuk detail, serta `offering_id`/periode bila diperlukan). Buktikan respons sukses **dan** keterbatasan scope penugasan, termasuk penolakan target lain, tanpa memodifikasi presensi. **Hasil 8D tidak dinyatakan PASS dalam pembaruan ini.**
+5. Proses ini tidak meminta perubahan password, migrasi, akun, atau hak global BAP. BAP berkapasitas **monitor baca-saja**; bukan pengampu, PA, atau validator presensi.
+
+### T.4 STEP 8E — hasil analisis, pengujian dan build terbaru
+
+| Perintah pada source lokal | Bukti hasil | Status |
+|---|---|---|
+| `flutter analyze` | `No issues found!` | **PASS** |
+| `flutter test` | `+401: All tests passed!` — **401 tes Flutter** dalam suite ini | **PASS** |
+| `flutter build apk --debug` | `build/app/outputs/flutter-apk/app-debug.apk` berhasil dibuat | **PASS** |
+| `flutter build apk --release` | `build/app/outputs/flutter-apk/app-release.apk` berhasil dibuat; output menampilkan **63,8 MB** | **PASS** |
+| `flutter build web --release` | `Built build/web` | **PASS** |
+
+**Lingkungan yang tercetak:** Windows, Flutter **3.50.1** stable, Dart **3.14.0**, DevTools **2.61.0**. Pesan kompilasi Android memperingatkan bahwa dukungan versi Gradle **9.3.1**, Android Gradle Plugin **9.1.1** dan Kotlin **2.4.10** akan dihentikan di masa mendatang; ada pula warning XML SDK. **Peringatan ini tidak menyebabkan kegagalan build yang dibuktikan**, sehingga tidak mengharuskan upgrade dependency spontan dalam milestone ini. Pesan *Wasm dry run succeeded* dan *tree-shaking icons* juga bukan error build web.
+
+- Hasil **5/5** membuktikan build dan automated Flutter pada snapshot lokal yang diuji. **Tidak membuktikan** login/presensi di perangkat Android fisik, impor kalender, PDF native, interaksi Chrome nyata, keamanan semua RPC atau kelulusan seluruh 31 AC.
+- Tidak ada bukti pemeriksaan `dart format --output=none --set-exit-if-changed lib test` pada STEP 8E; status **NOT VERIFIED** untuk format-check khusus tersebut.
+- Command yang dijalankan menghasilkan artefak lokal. Tidak terlihat perintah commit, push, atau deploy Cloud pada STEP 8E.
+- Screenshot tidak menyertakan hash SHA-256 artefak/source akhir, manifest rilis tersanitasi atau evaluasi ulang fingerprint Cloud. Catat sebagai **NOT VERIFIED**, bukan PASS.
+
+### T.5 Git, migrasi dan kerahasiaan
+
+**Snapshot Git terakhir (STEP 8E; source masih dirty):** branch dari riwayat pengerjaan `marcell-works`; screenshot `git status --short` menampilkan perubahan pada `.gitignore`, `academic_notification.dart`, `academic_page.dart`, `campus_chat_answers.dart`, `campus_chat_repository.dart`, `dashboard_page.dart`, `project_progress.md`, `pubspec.yaml`, `pubspec.lock`, dan lockfile Gradle milik salinan `printing`. File baru yang belum dilacak mencakup folder `lib/features/attendance/`, migrasi `supabase/migrations/20261209221500_d26_m1_attendance.sql`, test `test/attendance_request_key_test.dart`, dokumen `docs/d26_m1_*`, serta skrip inspeksi Cloud. **Daftar ini adalah manifest status dari screenshot**, bukan verifikasi diff baris-per-baris.
+
+- `git status` memperlihatkan **`D USERS.md` dan `?? USERS.md` secara bersamaan**. Kondisi ini konsisten dengan penghapusan path terlacak dan keberadaan file baru yang diabaikan/belum ditambahkan pada state indeks berbeda, tetapi alasan tepatnya perlu diperiksa sebelum commit. **Jangan menghapus file demo secara otomatis.**
+- **Aturan aktif proyek tentang `USERS.md`** (diputuskan pemilik) adalah **mempertahankan dokumentasi akun demonstrasi sebagai bagian repository**, dengan hak akses akun minimal dan **tanpa** kata sandi aktif, token, key rahasia atau kredensial produksi dalam file publik. Aturan ini **menggantikan anjuran historis R.5** yang pernah menyatakan file hanya boleh lokal; R.5 tetap disimpan sebagai catatan keputusan 28 November.
+- Daftar kredensial demo pernah dibagikan dalam percakapan, tetapi **tidak disalin ke laporan ini**. Jika password yang tertera di file publik masih benar-benar dapat dipakai di Supabase Cloud, ganti/invalidasi kredensial yang terpapar dan pastikan dokumentasi publik memakai contoh nonaktif; kebijakan keamanan berlaku meskipun proyek hanyalah simulasi akademik.
+- **Migrasi attendance baru ada pada working tree lokal** menurut status Git; source `20261209221500_d26_m1_attendance.sql` dapat dibaca. Akan tetapi **status applied Cloud, hash body, GRANT/RLS final serta preservasi data lama belum bisa dibuktikan sepenuhnya hanya dari screenshot STEP 8C–8E**. Jangan menyatakan applied hanya karena SQL source tersedia atau panggilan RPC sukses sebagian.
+- Snapshot CP1 (9 Desember) memuat baseline Dante 7 KRS/19 SKS, 23 migrasi, dan assignment; **angka itu historis dan tidak boleh diklaim sebagai fingerprint data tanggal 10 Desember tanpa pemeriksaan ulang**.
+- SQL Editor Supabase pada screenshot menampilkan branch `main` berlabel **PRODUCTION**; perintah yang dilakukan di sana adalah `SELECT` baca-saja. **Jangan menjalankan fixture mutasi, pembersihan/destructive migration, atau eksperimen perlindungan akses terhadap data nyata pada target itu tanpa isolasi dan otorisasi jelas.**
+
+### T.6 Sisa kriteria implementasi dan status pembuktiannya
+
+| Kelompok kewajiban D26-M1 | Evidensi tersedia | Status bukti terkini |
+|---|---|---|
+| FR-001–022 (22 kebutuhan fungsional) | Adendum/RTM dan source modul attendance terlihat; beberapa uji RPC akun nyata; suite Flutter 401 PASS | **Belum semua dipetakan satu per satu ke hasil aktual dan Cloud** dalam pembaruan ini. |
+| NFR-001–009 (9 kebutuhan nonfungsional) | Analyzer, unit/widget suite dan tiga build PASS; beberapa pemeriksaan otorisasi negatif PASS | **Sebagian terverifikasi**; bukti privilege, rollback/race dua koneksi, read-only side-effect, query bounds, dan sanitasi rilis final belum lengkap dalam screenshot. |
+| AC-001–031 (31 kriteria penerimaan teknis) | Roadmap, SQL/Flutter dan hasil terminal terkait | **RTM final serta evidence per AC belum diaudit menyeluruh dari source/bukti terbaru.** |
+| Verifikasi positif role monitor BAP | Ada kontrak dan pesan validasi error | **PENDING** — belum ada successful scoped read. |
+| Build Flutter (5 langkah STEP 8E) | Screenshot terminal, exit sukses | **PASS 5/5** — jangan diuji ulang tanpa alasan baru. |
+| Manual E2E/UI/UX Android dan Chrome | Diperlakukan fase terpisah sesuai keputusan pemilik | **VALIDATION PENDING**; tidak menjadi syarat untuk mengklaim *implementation complete* jika semua gate teknis sudah terpenuhi, namun tetap wajib sebelum ACCEPTED. |
+| Pengujian November F-07 / Planning 8 | Katalog pengujian November telah direncanakan dalam R.4 | **PENDING**, tidak ditutup oleh suite STEP 8E Desember. |
+
+**Pekerjaan penutupan yang proporsional:** (a) gunakan bukti STEP 8A–8E yang sudah ada, jangan mengulang tes tanpa sebab; (b) jika ingin memutuskan `IMPLEMENTATION COMPLETE`, tuntaskan **hanya** bukti teknis wajib yang belum ada, terutama verifikasi positif BAP, data/izin/notifikasi/role scoping, integritas/race/read-only sesuai requirement, dan review migrasi/RTM; (c) audit satu kali SRS/CP8 akhir, catat `PASS / PENDING / BLOCKED` dengan bukti; (d) review source changes serta sanitasi `USERS.md`, baru lakukan commit/push jika pemilik secara eksplisit meminta. Tidak ada kebutuhan menambah fitur baru atau mengubah Cloud tanpa bukti defect.
+
+### T.7 Keputusan progres / handover terbaru
+
+```text
+Milestone: D26-M1 — Desember 2026
+Checkpoint saat pembaruan: D26-M1-CP8 (verifikasi teknis final/handover)
+Tanggal bukti: 10 Desember 2026 WIB
+implementation_status: IN PROGRESS
+validation_status: VALIDATION PENDING
+STEP 8A–8B: PASS (riwayat percakapan; bukti detail tidak dibundel)
+STEP 8C: PASS (dua negative-access probe BAP yang diperlihatkan)
+STEP 8D: PENDING (positive monitor_summary / monitor_detail belum PASS)
+STEP 8D.1: INSPECTION PASS (kontrak SQL/Flutter)
+STEP 8D.2: SELECT PASS (24 offering periode 2026-1)
+STEP 8E: PASS 5/5 (analyze, 401 Flutter tests, APK debug/release, web release)
+CP8 CLOSED: NO
+IMPLEMENTATION COMPLETE (100%): NOT YET SUBSTANTIATED
+MANUAL ACCEPTANCE: NOT EXECUTED / PENDING
+M1 November: ACCEPTED WITH TEST EXCEPTIONS (AT-006/008/044/057)
+M2 November: Planning 1–7 dan F-01–F-06 CLOSED pada scope historis;
+              F-07 / Planning 8 tetap PENDING
+Git commit/push/deploy by this documentation update: NONE
+```
+
+**Keputusan dokumen:** catat hasil nyata STEP 8E sebagai **PASS**, pertahankan STEP 8D sebagai **PENDING**, dan **jangan mengklaim M1 Desember 100%** sebelum semua gerbang implementasi yang benar-benar wajib sudah terbukti. Pengujian manual akhir tetap dipisahkan secara eksplisit. Semua bagian A–S dipertahankan sebagai riwayat/baseline; bila ada perbedaan waktu, **Bagian T merupakan status operasional terbaru per 10 Desember 2026**.
+
+## U. D26-M1: Tahap 1 Koreksi SRS (A01/A02/A05/A10), 11 Desember 2026
+
+> **Snapshot sebelum deployment dan verifikasi lanjutan pada tanggal yang sama:** kalimat "belum diaplikasikan" di bawah berlaku pada checkpoint awal paket Tahap 1, bukan kondisi setelah STEP 3B. Bukti mutakhir migrasi dan pengujian terdapat pada [Bagian V](#v-checkpoint-d26-m1-11-desember-2026).
+
+**Status per paket ini: PATCH SOURCE PREPARED LOCALLY, NOT DEPLOYED, NOT RUNTIME VERIFIED.** Hasil audit final SRS tanggal 10 Desember menetapkan D26-M1 masih **IMPLEMENTATION IN PROGRESS / VALIDATION PENDING**. Capaian STEP 8E 5/5 dan 401 tes historis tidak otomatis berlaku untuk source setelah patch.
+
+- **A01:** forward-fix mencegah koreksi final ke `null`, memeriksa invariant seluruh roster final; editor tidak menawarkan status null saat final. Tes penolakan dan rollback nyata belum dijalankan.
+- **A02:** peninjauan izin approved A-ke-A, alasan/versi izin, event-review-only dan pemberitahuan peserta terdampak disiapkan. Pengujian Auth caller/Cloud dan konsistensi proyeksi A03 masih terbuka.
+- **A05:** `safe_delta` diperluas menjadi perubahan status/reference before/after per peserta, roster, state dan event revision tanpa teks alasan/medis penuh. Audit isi transaksi nyata belum dibuktikan.
+- **A10:** lock profile/app session/assignment/record dan permission approved, validasi ulang hak sebelum receipt/commit, serta canonical hash batch disiapkan. Race dua koneksi, KRS writer dan revoke interleaving belum dibuktikan.
+- **Migrasi baru:** `supabase/migrations/20261211090000_d26_m1_attendance_stage1_forward_fix.sql` **belum diaplikasikan**. Migrasi applied `20261209221500` dan 23 migrasi historis tetap tidak diubah.
+- **Source/UI:** `lib/features/attendance/attendance_page.dart` serta `attendance_stage1_rules.dart`; tes baru `test/attendance_stage1_rules_test.dart` **belum dijalankan**. Pemeriksaan statis (`python tool/d26_m1_stage1_static_check.py`) dijalankan lokal dan menghasilkan **18/18 PASS**, tetapi tidak menggantikan compile/SQL/caller tests.
+- **Checkpoint:** lihat `docs/d26_m1_stage1_a01_a02_a05_a10.md`. CP2-CP8 dan acceptance milestone **tidak** diubah menjadi CLOSED. STEP 8D monitoring BAP tetap PENDING. Komit dan push tidak dilakukan.
+
+
+## V. Checkpoint D26-M1 11 Desember 2026
+
+> **Catatan kronologi:** Bagian V merekam hasil STEP 3A sampai STEP 3D sebelum Stage 4 pada hari yang sama. Hasil final 418 tes dan 27 migrasi terdapat pada [Bagian W](#w-checkpoint-final-stage-4-d26-m1-11-desember-2026), yang menjadi sumber status operasional terbaru.
+
+### V.1 Identitas, bukti, dan keputusan status
+
+- **Proyek:** `campus_app` / SIAKAD FASILKOM Esa Unggul, simulasi akademik; **branch kerja `marcell-works`**. Fondasi Oktober berasal dari sejarah pekerjaan `master`, dengan pengembangan/integrasi berikutnya pada `marcell-works`. Tidak ada merge yang diasumsikan dari dokumen ini.
+- **Milestone:** D26-M1 Desember 2026, Presensi Perkuliahan Terintegrasi dan Monitoring Akademik Berbasis Kelas; periode pengujian `2026-1`.
+- **Target Cloud:** Supabase `campus-app`, project ref `taqmosufhapstehgeonz`, cabang database `main` yang ditampilkan dashboard sebagai `PRODUCTION`. Ini tetap aplikasi simulasi; label lingkungan tidak mengubah perlunya kehati-hatian terhadap data aktif.
+- **Waktu pembuktian:** 11 Desember 2026, berdasarkan screenshot terminal/SQL Editor dari pengguna, output Supabase Cloud yang diperiksa dalam rangkaian pekerjaan, dan inspeksi kontrak sebelumnya. Dokumen ini **tidak** menjalankan ulang aplikasi/skrip atau mengubah Cloud.
+- **Kontrak acuan:** SRS D26-M1 hasil CP1 yang dibekukan: **22 FR (Functional Requirements), 9 NFR (Non-Functional Requirements), 31 AC (Acceptance Criteria), 14 BR (Business Rules)**; temuan koreksi bernomor **A01-A11**. Keterangan implementasi di sini belum merupakan audit final kesesuaian terhadap seluruh AC.
+
+**Keputusan checkpoint:** perbaikan yang dikerjakan memiliki bukti teknis yang kuat dan **siap diserahkan untuk audit ulang SRS**. Status `IMPLEMENTED / READY FOR SRS RE-AUDIT` berlaku pada source dan migrasi yang diuji; **bukan** klaim bahwa semua risiko, uji manual, race dua koneksi, atau semua 31 kriteria penerimaan telah lulus. Status penerimaan akhir **PENDING**. Sebutan "integrasi 100%" bila dipakai oleh tim hanya mengacu pada cakupan implementasi yang dituju, **tidak sama** dengan `ACCEPTED`.
+
+```text
+milestone: D26-M1 Desember 2026
+branch_work: marcell-works
+technical_checkpoint: 2026-12-11 WIB
+implementation_status: IMPLEMENTED / READY FOR SRS RE-AUDIT
+technical_evidence: PARTIAL PASS (lihat matriks V.2)
+validation_status: VALIDATION PENDING
+srs_reaudit_status: PENDING
+manual_end_to_end: DEFERRED
+concurrent_two_connection_test: NOT VERIFIED
+acceptance_status: NOT ACCEPTED YET
+```
+
+### V.2 Matriks verifikasi terbaru (tidak menjumlahkan suite historis)
+
+| Checkpoint | Status bukti 11 Desember 2026 | Rincian dan batas kesimpulan |
+|---|---|---|
+| STEP 3A / tahap pengujian source | **PASS** | `flutter analyze`: `No issues found!`; `flutter test`: **407/407 PASS** pada pengujian terbaru setelah koreksi. Enam lint Flutter sempat muncul dari patch Tahap 2 dan diperbaiki; satu tes chatbot yang sempat gagal akibat pesan fallback sudah diperbaiki sebelum suite 407 PASS. |
+| Build Android dan web pada source setelah patch | **PASS 3/3** | APK debug, APK release dan web release berhasil. Warning versi Gradle/Android Gradle Plugin/Kotlin dan XML SDK tidak membatalkan keberhasilan build; belum membuktikan pengujian aplikasi secara interaktif di perangkat. |
+| STEP 3B / migrasi Cloud | **PASS berdasarkan output CLI** | Dua migrasi forward-fix di-*push* dengan persetujuan pengguna: `20261211090000_d26_m1_attendance_stage1_forward_fix.sql` dan `20261211120000_d26_m1_attendance_stage2_read_forward_fix.sql`. Output `migration list` sesudah push menunjukkan **26 versi lokal dan remote cocok**. Keberhasilan deploy tidak otomatis menutup kriteria transaksi/race. |
+| STEP 3C / autentikasi dan otorisasi (read-only) | **PASS 18/18, gagal 0** | Pemeriksaan memakai akun demo BAP, mahasiswa, dosen pengampu, dan PA dengan sesi/token nyata; mode baca valid dan penolakan lintas peran berhasil. Tidak ada mutasi presensi. |
+| BAP / monitoring dengan scope penugasan | **PASS untuk pemeriksaan yang dijalankan** | Akun BAP memiliki 7 target terotorisasi; `monitor_summary` scoped menghasilkan HTTP 200 (hasil boleh kosong karena belum ada presensi). Akses mahasiswa tak berhak ditolak HTTP 403/42501; detail tanpa `session_id` ditolak HTTP 400/22023; mode khusus mahasiswa dan limit tidak valid ditolak. Ini **menggantikan status PENDING di Bagian T**. |
+| Mahasiswa / pembacaan dan isolasi | **PASS untuk pemeriksaan yang dijalankan** | Capability, `own_summary`, `own_history` berhasil HTTP 200 dengan hasil kosong yang sah; mode BAP ditolak HTTP 403/42501. |
+| Dosen pengampu / roster dan isolasi | **PASS untuk pemeriksaan yang dijalankan** | Capability dan worklist HTTP 200; tidak ada event layak yang dikembalikan tetap dapat sah; mode khusus mahasiswa ditolak HTTP 403/42501. |
+| PA / monitoring mahasiswa bimbingan | **PASS untuk pemeriksaan yang dijalankan** | Capability dan satu target bimbingan valid; `advisor_summary` scoped HTTP 200; mode BAP ditolak HTTP 403/42501. |
+| STEP 3D / transaksi SQL strict | **PASS berdasarkan hasil satu eksekusi utuh** | Skrip SQL dengan pemeriksaan draf, roster, pengisian, replay idempoten, penolakan request key berbeda, finalisasi, notifikasi, penolakan status final kosong, koreksi sah, audit before/after dan redaksi berhasil sampai bagian hasil akhir **tanpa error pada screenshot**. |
+| STEP 3D / rollback dan kondisi data | **PASS untuk kebersihan hasil uji** | SQL Editor mengembalikan **`sessions_after=0`, `records_after=0`, `audits_after=0`** setelah `ROLLBACK`; bukti bahwa perubahan uji tidak tertinggal pada tiga tabel tersebut. Ini **tidak sendirian** membuktikan semua skenario; keberhasilan skrip strict tanpa error menjadi bukti tambahan. |
+| Race dua koneksi independen / revoke / konkurensi writer | **NOT VERIFIED** | Pengujian serial SQL Editor dalam satu transaksi bukan pengganti dua koneksi yang benar-benar bersamaan; jangan menandai A10 atau kriteria konkurensi sebagai PASS final tanpa bukti skenario tersebut. |
+| Pengujian manual UI end-to-end, HP/Android/Chrome | **DEFERRED / PENDING** | Sesuai keputusan pengguna, pengujian manual komprehensif dilakukan pada fase terpisah. Keberhasilan build/widget tidak otomatis berarti alur UI dan transaksi melalui aplikasi lulus. |
+| Audit ulang SRS 22 FR/9 NFR/31 AC/14 BR | **PENDING** | Semua temuan A01-A11, RTM (Requirements Traceability Matrix), hak akses, dan bukti per AC masih harus diperiksa auditor dari source/migrasi terbaru sebelum `CLOSED`/`ACCEPTED`. |
+
+**Rekonsiliasi hitungan:** `401 PASS` pada STEP 8E tanggal 10 Desember adalah bukti historis; `407 PASS` tanggal 11 Desember adalah suite yang lebih baru. **Jangan menambahkan 401 + 407** karena cakupannya bertumpang tindih. `18/18` adalah pemeriksaan read-only Supabase yang terpisah dari tes Flutter, bukan tambahan 18 tes Flutter.
+
+### V.3 Koreksi SRS Tahap 1 dan 2
+
+| Kelompok | Temuan | Status implementasi dan pembuktian |
+|---|---|---|
+| **Tahap 1** | **A01, A02, A05, A10** | Patch ke source attendance, aturan/tes dan migrasi forward-fix dibuat; A01 penolakan koreksi final kosong serta A05 audit perubahan mempunyai bukti transaksi SQL strict. A02 penanganan peninjauan izin dan A10 interleaving/revoke/race memerlukan penilaian per sub-kriteria; **belum otomatis CLOSED**. |
+| **Tahap 2** | **A03, A04, A06, A07, A08, A09, A11** | Patch delta pada kode Flutter, pengujian, dokumentasi, dan migrasi read forward-fix telah diterapkan di lingkungan kerja; 407 tes, tiga build, 18 pengujian role dan pemeriksaan SQL terkait telah berhasil. **Tiap temuan tetap perlu diverifikasi melalui matriks audit SRS**, bukan ditutup hanya dari jumlah tes. |
+| **Dokumentasi patch** | `patch_manifest.json` dan dokumentasi per tahap | Manifest adalah catatan file yang ditambah/diubah, bukan file runtime. Pemilik memilih ZIP *delta* hanya berisi file baru/berubah, bukan seluruh proyek; jika revisi menyentuh 1-3 file, sediakan kode lengkap di chat. |
+
+**Migrasi presensi yang tercatat pada rangkaian ini:**
+
+```text
+supabase/migrations/20261209221500_d26_m1_attendance.sql
+supabase/migrations/20261211090000_d26_m1_attendance_stage1_forward_fix.sql
+supabase/migrations/20261211120000_d26_m1_attendance_stage2_read_forward_fix.sql
+```
+
+**Aturan pengendalian:** migrasi lama yang sudah diterapkan **tidak** ditulis ulang; perubahan kontrak dilakukan dengan migrasi baru. Output SQL Editor yang sukses dalam transaksi rollback bukan perintah untuk mengubah data pengguna secara permanen.
+
+### V.4 Diagnosis yang sudah selesai (jangan dibuka ulang tanpa regresi)
+
+1. **STEP 8D monitoring BAP:** kegagalan HTTP 400 sebelumnya berasal dari filter yang tidak memenuhi kontrak (`offering_id` tidak lengkap / mahasiswa atau sesi belum dipilih sesuai mode). STEP 3C kemudian membuktikan `monitor_summary` dengan target sah **HTTP 200**, sehingga **pengujian monitoring positif untuk scope yang diperiksa sudah PASS**. `monitor_detail` dengan session sah dan data final belum menjadi bukti karena tabel presensi masih kosong.
+2. **HTTP 401 mahasiswa pada STEP 3C awal:** input NIM Dante sempat salah, `202408010001`; nilai NIM yang cocok di Supabase adalah `20240801001`. Setelah koreksi, pengujian mahasiswa dan seluruh pengujian 18/18 lulus. Password tidak terbukti bermasalah; jangan membuat akun atau mereset password demi mengatasi typo lama.
+3. **PSScriptAnalyzer menunjukkan tiga peringatan PowerShell:** `Record-Result`, `Call-Rpc` dan `Is-Denied` memakai verba tidak disetujui. Ini **peringatan penamaan fungsi skrip pengujian**, bukan kegagalan 18 pemeriksaan role, Flutter analyzer, atau migrasi. Refactor penamaan opsional bila memang diperlukan; hindari perubahan perilaku tanpa alasan.
+4. **STEP 3D strict pernah `BLOCKED`:** sebelumnya tidak ditemukan kombinasi event, roster, dan sesi dosen aktif. Revisi skrip mengizinkan penyiapan sesi yang belum dicabut secara sementara **di dalam transaksi rollback**. Pengulangan sesudahnya mencapai hasil tanpa error 0/0/0. Tidak ada bukti perubahan permanen akun dosen.
+
+### V.5 Integritas, keamanan, dan batas penerimaan
+
+- **Tiga tabel attendance privat tetap kosong setelah tes rollback:** ini mendukung klaim uji tidak meninggalkan record, bukan klaim bahwa semua operasi di masa depan aman atau race-free.
+- **Kontrol akses 18/18 PASS** menguji skenario yang tertulis pada STEP 3C. Jangan menggeneralisasikan menjadi seluruh matriks RBAC (Role-Based Access Control), seluruh filter tersembunyi, semua sesi kadaluarsa, atau semua jenis mutasi.
+- **STEP 3D dijalankan dari SQL Editor**, bukan dari klien Flutter dengan JWT nyata. Aturan autentikasi/otorisasi diperlakukan sebagai fixture terkontrol dalam transaksi. Hasil read-only STEP 3C menggunakan sesi autentikasi nyata dan memberi bukti terpisah.
+- **Race dua koneksi:** pengujian *idempotency replay* serial telah dilakukan dalam STEP 3D, tetapi masih berbeda dari dua permintaan serentak, perubahan izin saat commit, atau revocation interleaving. Jika dituntut SRS, lakukan hanya tes terisolasi dan berotorisasi; jangan meloloskannya tanpa hasil.
+- **`USERS.md` wajib dipertahankan di repository** sebagai daftar akun simulasi, mengikuti keputusan proyek. Namun file publik **tidak boleh berisi kata sandi demo yang masih aktif**, token, atau kredensial server/administrator. Catatan NIM dan peran tetap boleh ditulis dengan data simulasi yang disetujui; informasi akses aktif harus disimpan privat. Periksa status staged/untracked/ignore sebelum commit.
+- **Status Git:** source lokal masih memiliki banyak berkas baru/berubah pada `marcell-works` dari dua tahap koreksi. Keberhasilan build dan migrasi bukan bukti commit/push/merge. File ini tidak melakukan perubahan Git, Cloud, akun, password, atau data Dante.
+- **Batas milestone lama:** M1 November tetap `ACCEPTED WITH TEST EXCEPTIONS` (AT-006/008/044/057); M2 November Planning 1-7 dan F-01-F-06 CLOSED sesuai cakupan historis, sedangkan F-07/Planning 8 tetap PENDING. Bukti CP Desember tidak otomatis mengubah keputusan November tersebut.
+
+### V.6 Langkah berikutnya untuk auditor SRS dan pemilik proyek
+
+1. **Bekukan snapshot pemeriksaan terakhir:** simpan hasil `407/407`, build `3/3`, daftar migrasi `26/26`, STEP 3C `18/18`, serta screenshot SQL STEP 3D tanpa error dan 0/0/0 sebagai indeks bukti. Sertakan commit/hash source nanti setelah ada keputusan Git; **jangan membuat hash dari data yang belum diperiksa**.
+2. **Audit ulang SRS penuh secara proporsional:** periksa source dan SQL final Tahap 1/2, pencocokan FR/NFR/BR/AC, koreksi A01-A11, dan catat setiap item `PASS`, `FAIL`, `PENDING`, atau `EXCEPTION` bersama file dan bukti yang relevan. Tidak mengulang pemeriksaan PASS tanpa alasan teknis.
+3. **Selesaikan hanya celah pembuktian yang benar-benar wajib:** terutama race dua koneksi sesuai A10 dan syarat concurrency lainnya, serta pengujian `monitor_detail` positif apabila diwajibkan AC. Uji manual antarmuka tetap fase terpisah dan tidak boleh dianggap telah dilaksanakan.
+4. **Setelah hasil audit:** perbarui matriks penutupan dan status `project_progress.md` berdasarkan putusan SRS. Gunakan label `IMPLEMENTATION COMPLETE` hanya jika audit seluruh gate teknis wajib menerima bukti/pengecualian; `ACCEPTED` memerlukan fase validasi sesuai keputusan pengguna.
+5. **Sebelum distribusi/commit:** periksa `git status`, diff, migrasi lokal/remote, `USERS.md` dan kemungkinan rahasia. **Tidak ada commit, push, merge, atau deploy yang dilakukan oleh pembaruan dokumen ini.**
+
+**Keputusan serah terima 11 Desember:** source dan backend berada pada kondisi **siap audit ulang SRS** berdasarkan rangkaian bukti di atas. Pembaruan `project_progress.md` ini adalah pencatatan progres, **bukan** laporan kelulusan SRS maupun surat penerimaan milestone.
+
+## W. Checkpoint Final Stage 4 D26-M1 11 Desember 2026
+
+### W.1 Posisi milestone dan ruang lingkup
+
+- **Proyek:** `campus_app` / simulasi SIAKAD FASILKOM Esa Unggul; pekerjaan fondasi berasal dari riwayat `master` dan pengembangan D26-M1 dilakukan pada `marcell-works`.
+- **Milestone yang diperiksa:** M1 Desember 2026, presensi dan monitoring akademik. Tahap koreksi sebelumnya mencakup A01-A11; checkpoint ini melanjutkan Tahap 1/2, STEP 3A sampai STEP 3D, dan Stage 4, **bukan milestone baru**.
+- **Dasar bukti Stage 4:** dua screenshot terminal pengguna 11 Desember 2026: hasil *targeted regression*, full suite, build dan migrasi via Supabase CLI. Pemeriksaan baca-saja Supabase Cloud selanjutnya memastikan keberadaan versi migrasi terakhir dan jumlah tiga tabel presensi. **Tidak ada perubahan source/database yang dibuat oleh pembaruan dokumen ini.**
+- **Status yang diperbolehkan:** **TECHNICAL CHECKPOINT PASSED / READY FOR SRS RE-AUDIT** pada cakupan pengujian yang disebut. Tidak menyamakan *tests passed* dengan audit kepatuhan penuh, penerimaan pengguna, atau pembuktian semua skenario race.
+
+### W.2 Matriks bukti Stage 4 paling mutakhir
+
+| Pemeriksaan | Hasil yang terlihat | Interpretasi tepat |
+|---|---|---|
+| `flutter analyze` | **PASS, No issues found** | Tidak ada masalah yang dilaporkan analyzer pada snapshot source diuji. |
+| Regresi terarah editor dan fungsi terkait | **11/11 PASS** | Kasus regresi terarah sudah diperbaiki dan lulus; bukan uji manual pengguna. |
+| `flutter test` lengkap | **418/418 PASS** | Suite terbaru. Angka historis 401 dan 407 tidak ditambahkan ke 418. |
+| Android debug build | **PASS** | Artefak build dihasilkan; pemasangan dan eksplorasi perangkat tidak ditunjukkan. |
+| Android release build | **PASS** | Artefak APK release dihasilkan; signing/distribusi dan runtime tidak otomatis terverifikasi. |
+| Web release build | **PASS** | Kompilasi Flutter web berhasil; bukan pengujian browser end-to-end. |
+| Flutter build total | **3/3 PASS** | Warning kompatibilitas Gradle, Android Gradle Plugin dan Kotlin bukan error fatal pada build ini; ditindaklanjuti saat pemeliharaan toolchain. |
+| `20261211153000_d26_m1_attendance_paged_scope_forward_fix.sql` | **APPLIED pada Cloud** | Output push berhasil dan daftar migrasi lokal/remote menunjukkan versi tersebut di kedua sisi. |
+| Rekonsiliasi migrasi | **27/27 cocok** | Versi tersinkron; kesamaan versi saja bukan audit hash seluruh badan SQL. |
+| STEP 3C akses lintas peran | **18/18 PASS pada checkpoint sebelumnya** | BAP/mahasiswa/dosen/PA dengan autentikasi nyata dan uji isolasi baca; tidak diulang pada Stage 4. |
+| STEP 3D transaksi SQL strict dan rollback | **PASS pada checkpoint sebelumnya, 0/0/0 setelah rollback** | Draf, final, koreksi, audit dan rollback dalam SQL Editor; bukan uji konkurensi dua koneksi. |
+| Pemeriksaan baca-saja Cloud setelah Stage 4 | **0 sessions / 0 records / 0 audits** | Kondisi tiga tabel privat presensi saat pemeriksaan; tidak membuktikan seluruh tabel lain atau seluruh state immutable. |
+| Fungsi internal presensi | **read implementation: 1; command implementation: 1** | Dua fungsi privat terdeteksi di katalog PostgreSQL; keberadaan fungsi saja tidak membuktikan semua perilakunya. |
+
+**Rekonsiliasi angka:** STEP 8E sebelumnya 401 tes, STEP 3A kemudian 407, Stage 4 menjadi **418 tes pada suite terbaru**; ketiganya adalah snapshot bertahap yang tumpang tindih. Angka **11** adalah subset regresi terarah, bukan tambahan yang dijumlahkan ke 418. Jumlah migrasi juga meningkat bertahap dari 26 menjadi **27** setelah forward-fix Stage 4.
+
+### W.3 Migrasi presensi yang sudah terpasang
+
+```text
+20261209221500_d26_m1_attendance.sql
+20261211090000_d26_m1_attendance_stage1_forward_fix.sql
+20261211120000_d26_m1_attendance_stage2_read_forward_fix.sql
+20261211153000_d26_m1_attendance_paged_scope_forward_fix.sql
+```
+
+Keempat migrasi di atas tercatat pada Cloud. Pada Stage 4, migrasi `paged_scope_forward_fix` ditampilkan sebagai **Applied**, lalu ada pemeriksaan list yang mencocokkan versi di kedua sisi. Jangan menjalankan ulang file yang telah diaplikasikan, mengedit migrasi lama, mereset database, atau menjalankan seed untuk alasan dokumentasi saja.
+
+### W.4 Status tujuh kelompok temuan audit SRS sebelumnya
+
+| Kelompok audit | Perbaikan / bukti yang dimiliki | Keputusan sementara |
+|---|---|---|
+| 1. Bug tombol rekonsiliasi setelah jadwal direvisi | Perubahan kode UI dan tes regresi masuk Stage 4; targeted 11 PASS | **IMPLEMENTED, SRS RE-AUDIT PENDING** |
+| 2. Penanganan error retry atau respons transaksi tidak pasti | Kode presensi dan aturan percobaan ulang direvisi; pengujian otomatis lulus | **IMPLEMENTED, SRS RE-AUDIT PENDING** |
+| 3. Preview perubahan roster dan paginasi monitoring | Perbaikan scoped pagination dan migrasi forward-fix terakhir applied | **IMPLEMENTED, SRS RE-AUDIT PENDING** |
+| 4. Filter worklist dan konteks jawaban chatbot presensi | Patch Flutter/chatbot serta tes intent/regresi diuji | **IMPLEMENTED, SRS RE-AUDIT PENDING** |
+| 5. Bukti khusus pengujian dua koneksi, widget dan skenario batas | Suite/regresi/widget bertambah dan lulus; bukti dua koneksi independen belum ditemukan | **PARTIAL EVIDENCE, CONCURRENCY NOT VERIFIED** |
+| 6. Kredensial dokumentasi `USERS.md` | Kebijakan mempertahankan daftar akun demo telah diputuskan; file tidak disunting dalam pembaruan ini | **REVIEW REQUIRED sebelum distribusi publik**, terutama bila password tercantum masih aktif |
+| 7. Empat hash manifest dan nama notifikasi | Patch, manifest dan dokumentasi tersedia menurut riwayat; audit konsistensi final belum tercatat | **SRS RE-AUDIT PENDING**, jangan menandai otomatis CLOSED |
+
+Tabel ini adalah **status kerja untuk diserahkan kepada auditor**, bukan putusan final bahwa ketujuh kelompok atau sebelas temuan A01-A11 telah CLOSED. Setiap status final harus didukung bukti per kriteria dalam matriks ketertelusuran (*Requirements Traceability Matrix*, RTM).
+
+### W.5 Pengecualian dan kontrol risiko yang tetap berlaku
+
+1. **Manual UI end-to-end:** belum dijalankan sebagai validasi menyeluruh setelah patch Stage 4, dengan keputusan pemilik **DEFERRED / VALIDATION PENDING**. Tidak boleh ditulis sebagai PASS.
+2. **Dua koneksi benar-benar serentak:** scenario idempotency replay, revocation interleaving, pergantian penugasan saat commit, dan writer conflict belum terverifikasi lengkap dari dua koneksi independen. Tes rollback satu transaksi tidak menggantikannya.
+3. **`monitor_detail` positif untuk sesi final:** keberhasilan `monitor_summary` BAP scoped sudah ada (STEP 3C), tetapi detail dengan sesi final nyata tidak otomatis terbukti, terutama karena tiga tabel presensi masih kosong.
+4. **`USERS.md`:** dokumentasi akun simulasi wajib dipertahankan dalam repository. Password yang masih aktif, key, token, atau informasi administrator tidak boleh ada pada dokumentasi publik, walaupun aplikasi hanya untuk pembelajaran.
+5. **Peringatan build:** Flutter masih memperingatkan versi Gradle/Android Gradle Plugin/Kotlin yang akan kehilangan dukungan di masa depan. Ketiganya tidak menghalangi tiga build terakhir, tetapi masuk backlog kompatibilitas; jangan upgrade besar di tengah penutupan audit tanpa alasan.
+6. **Git dan distribusi:** perubahan lokal pada branch `marcell-works` belum dibuktikan seluruhnya committed/merged/pushed. `patch_manifest.json` hanya indeks patch; jangan melakukan copy-replace seluruh project ketika yang diperlukan hanya delta. Periksa diff dan file untracked sebelum commit.
+7. **Label Supabase `PRODUCTION`:** tetap berarti target Cloud yang harus dijaga; jangan menganggap data aman untuk dimutasi bebas hanya karena aplikasinya simulasi akademik.
+
+### W.6 Keputusan teknis dan tahap berikutnya
+
+```text
+milestone: D26-M1 Desember 2026
+branch_work: marcell-works
+checkpoint: 2026-12-11 WIB, Stage 4 final
+flutter_analyze: PASS, 0 issues
+targeted_regression: PASS, 11/11
+flutter_full_suite: PASS, 418/418
+build_android_debug: PASS
+build_android_release: PASS
+build_web_release: PASS
+cloud_migrations_local_remote: MATCH, 27/27
+cloud_readonly_attendance_counts: sessions=0; records=0; audits=0
+cloud_read_function: PRESENT
+cloud_command_function: PRESENT
+prior_step3c_auth_readonly: PASS, 18/18
+prior_step3d_sql_rollback: PASS, 0/0/0
+manual_application_e2e: DEFERRED / NOT VERIFIED
+two_independent_connections_race: NOT VERIFIED
+monitor_detail_positive_final_session: NOT VERIFIED
+srs_reaudit_fr_nfr_ac_br: PENDING
+srs_findings_a01_to_a11: FINAL DISPOSITION PENDING
+implementation_checkpoint: READY FOR SRS RE-AUDIT
+acceptance_status: NOT ACCEPTED YET
+new_commit_push_from_document_update: NONE
+new_cloud_mutation_from_document_update: NONE
+```
+
+**Tugas langsung berikutnya:** serahkan source/patch terakhir beserta laporan `project_progress.md` ini kepada auditor SRS; cocokkan 22 FR, 9 NFR, 31 AC, 14 BR dan A01-A11 terhadap kode, migrasi, hasil role/RPC, tes regresi, serta dokumentasi; putuskan **PASS, FAIL, PENDING, atau ACCEPTED EXCEPTION** *per butir*. Jangan mengulang tes dan build yang sudah lulus kecuali auditor menemukan revisi yang memerlukan regresi. Setelah audit, catat hasilnya sebagai checkpoint baru. **Tidak ada penetapan 100% ACCEPTED sebelum audit SRS dan validasi yang memang disyaratkan.**
 

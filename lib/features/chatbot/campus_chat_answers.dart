@@ -26,7 +26,9 @@ class CampusAnswers {
         ChatChoice('Tahapan KRS', 'prosedur krs'),
       ],
       CampusTopic.attendance => const [
-        ChatChoice('Presensi resmi', 'presensi saya'),
+        ChatChoice('Presensi simulasi', 'presensi saya'),
+        ChatChoice('Riwayat presensi', 'riwayat presensi saya'),
+        ChatChoice('Detail pertemuan', 'detail presensi pertemuan 1'),
         ChatChoice('Realisasi pertemuan', 'jadwal realisasi pertemuan'),
       ],
       CampusTopic.permission => const [
@@ -119,10 +121,11 @@ class CampusAnswers {
       _ when has(r'\b(kurikulum|curriculum)\b') => CampusTopic.curriculum,
       _ when has(r'\b(tagihan|pembayaran|cicilan|qris|bca|lunas|payments)\b') =>
         CampusTopic.payments,
-      _ when has(r'\b(jadwal|uts|uas|ujian|realisasi|pertemuan|schedule)\b') =>
-        CampusTopic.schedule,
+      // Pertanyaan 'detail presensi pertemuan N' tetap presensi, bukan jadwal.
       _ when has(r'\b(presensi|absensi|kehadiran|attendance)\b') =>
         CampusTopic.attendance,
+      _ when has(r'\b(jadwal|uts|uas|ujian|realisasi|pertemuan|schedule)\b') =>
+        CampusTopic.schedule,
       _ when has(r'\b(khs|ipk|ips|nilai)\b') => CampusTopic.khs,
       _ when has(r'\b(krs|sks)\b') => CampusTopic.krs,
       _ when has(r'\b(registrasi|aktivasi|cuti|registration|semester)\b') =>
@@ -146,6 +149,15 @@ class CampusAnswers {
       ),
     );
   }
+
+  static String _attendanceStatus(dynamic status) => switch (status) {
+    'H' => 'Hadir',
+    'I' => 'Izin',
+    'S' => 'Sakit',
+    'A' => 'Alpa',
+    null => 'Belum Dicatat',
+    _ => 'Tidak dikenal',
+  };
 
   static String status(dynamic value) =>
       const {
@@ -209,8 +221,8 @@ class CampusAnswers {
         final hasPeriod = academic['period_id'] is String;
         String display(dynamic value) =>
             value == null || value.toString().trim().isEmpty
-                ? 'belum tersedia'
-                : value.toString();
+            ? 'belum tersedia'
+            : value.toString();
         answer =
             'Profil akun yang sedang masuk:\n${p.name ?? 'Nama belum tersedia'} · ${p.nim}\n'
             'Peran: ${p.role.name}\nProgram studi: ${display(p.major)}\n'
@@ -244,7 +256,83 @@ class CampusAnswers {
       case CampusTopic.khs:
         answer = 'Data KHS, nilai mata kuliah, IPK, dan IPS resmi belum tersedia pada integrasi ini. Tidak dapat menghitung nilai dari KRS atau menganggapnya nol.';
       case CampusTopic.attendance:
-        answer = 'Data presensi pribadi resmi belum tersedia pada integrasi ini. Realisasi pertemuan dan jadwal yang sudah lewat bukan bukti kehadiran. Presensi simulasi bukan data resmi.';
+        final envelope = d['attendance'];
+        final stats = envelope is Map ? envelope['data'] : null;
+        if (d['attendance_ambiguous_course'] != null) {
+          answer =
+              'Ada lebih dari satu kelas ${d['attendance_ambiguous_course']} '
+              'pada KRS. Pilih kelas pada halaman Presensi agar data tidak tercampur.';
+        } else if (d['attendance_unknown_course'] != null) {
+          answer =
+              'Kelas ${d['attendance_unknown_course']} tidak ada '
+              'dalam KRS periode yang dapat diakses.';
+        } else if (d['attendance_period_missing'] == true) {
+          answer =
+              'Tidak ada registrasi untuk semester/tahun yang diminta. '
+              'Periksa pilihan periode pada SIAKAD.';
+        } else if (d['attendance_history'] is List &&
+            RegExp(r'\b(riwayat|histori|history|catatan|detail|rincian)\b')
+                .hasMatch(q.text)) {
+          final history = rows(d['attendance_history']);
+          final details = rows(d['attendance_detail']);
+          String one(Map<String, dynamic> row) =>
+              '${row['course_code'] ?? '-'} ${row['class_code'] ?? '-'} · '
+              'pertemuan ${row['meeting'] ?? '-'} · '
+              '${_attendanceStatus(row['status'])} · '
+              '${row['needs_review'] == true
+                  ? 'perlu review'
+                  : row['invalid'] == true
+                  ? 'tidak efektif'
+                  : row['effective'] == true
+                  ? 'efektif'
+                  : 'belum efektif'} · '
+              '${academicTime(row['starts_at'])} WIB';
+          if (d['attendance_detail_needs_meeting'] == true) {
+            answer =
+                'Sebutkan nomor pertemuan untuk detail, misalnya '
+                '"detail presensi pertemuan 2". Data hanya dari akun sendiri.';
+          } else if (d['attendance_detail_ambiguous'] == true) {
+            answer =
+                'Beberapa kelas memiliki nomor pertemuan sama. '
+                'Tambahkan kode mata kuliah (contoh CSF101).';
+          } else if (d['attendance_detail_not_found'] == true) {
+            answer =
+                'Detail final pertemuan itu tidak tersedia pada '
+                'kelas dan periode yang dipilih.';
+          } else if (RegExp(r'\b(detail|rincian)\b').hasMatch(q.text)) {
+            answer = details.isEmpty
+                ? 'Catatan final pertemuan yang diminta belum tersedia.'
+                : 'Detail presensi simulasi (akun sendiri):\n'
+                      '${list(details.map(one).toList(), limit: 20)}\n'
+                      'Sumber: data final dan validitas Supabase.';
+          } else {
+            answer =
+                'Riwayat presensi simulasi ${d['attendance_period']}:\n'
+                '${list(history.map(one).toList(), limit: 20)}'
+                '${d['attendance_history_truncated'] == true ? '\nRiwayat panjang, lanjut di halaman presensi.' : ''}';
+          }
+        } else if (stats is Map) {
+          final total = stats['effective_final_count'] ?? 0;
+          final percent = stats['attendance_percent'];
+          final coverage = stats['coverage_percent'];
+          answer =
+              'Presensi SIMULASI periode ${d['attendance_period'] ?? '-'} '
+              '(bukan data resmi kampus)${d['attendance_course'] == null ? '' : ', kelas ${d['attendance_course']}'}\n'
+              'Hadir ${stats['H'] ?? 0}, Izin ${stats['I'] ?? 0}, '
+              'Sakit ${stats['S'] ?? 0}, Alpa ${stats['A'] ?? 0}.\n'
+              'Kehadiran: ${percent == null ? 'belum dapat dihitung' : '$percent%'}; '
+              'cakupan: ${coverage == null ? 'belum dapat dihitung' : '$coverage%'}.\n'
+              'Final efektif: $total; belum final: ${stats['not_final_count'] ?? '-'}; '
+              'perlu review: ${stats['needs_review_count'] ?? '-'}; '
+              'invalid: ${stats['cancelled_ineligible_count'] ?? '-'} sesi.\n'
+              'Dibaca: ${academicTime(envelope['server_now'])}. '
+              'Catatan berstatus review tidak otomatis dihitung sebagai hadir.';
+        } else {
+          answer =
+              'Belum ada catatan presensi simulasi yang dapat dibaca. '
+              'Jadwal/pertemuan lewat bukan bukti kehadiran.';
+        }
+
       case CampusTopic.krs:
         final krs = d['krs'] as Map?;
         final courses = {for (final c in rows(d['courses'])) c['code']: c};
